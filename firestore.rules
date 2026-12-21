@@ -1,0 +1,75 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // users/{uid}
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+
+      // New users cannot self-assign admin role
+      allow create: if isOwner(uid)
+        && request.resource.data.role in ['buyer', 'seller'];
+
+      // Users can update profile info, but never escalate their own role
+      allow update: if isOwner(uid)
+        && request.resource.data.role == resource.data.role;
+
+      allow update, delete: if isAdmin();
+    }
+
+    // listings/{listingId}
+    // IMPORTANT: Keep PDF files locked in storage.rules (allow read: if false).
+    // Serve PDFs ONLY via the Server Action (firebase-admin Signed URL, 10 min TTL).
+    // TIP: For strict ownerPhone privacy before payment, move ownerPhone/docPaths
+    // into listings/{listingId}/private/info with `allow read: if isAdmin();`
+    match /listings/{listingId} {
+      allow read: if resource.data.status == 'approved'
+        || isAdmin()
+        || (isSignedIn() && resource.data.submittedBy == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && request.resource.data.submittedBy == request.auth.uid
+        && request.resource.data.status == 'pending';
+
+      allow update: if isAdmin()
+        || (isSignedIn()
+          && resource.data.submittedBy == request.auth.uid
+          && resource.data.status == 'pending'
+          && request.resource.data.status == 'pending');
+
+      allow delete: if isAdmin();
+    }
+
+    // payments/{paymentId}
+    match /payments/{paymentId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.buyerUid == request.auth.uid);
+
+      // Buyers can only submit pending payments of 300 or 500 BDT via bkash/nagad
+      allow create: if isSignedIn()
+        && request.resource.data.buyerUid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount in [300, 500]
+        && request.resource.data.method in ['bkash', 'nagad']
+        && request.resource.data.txId is string
+        && request.resource.data.txId.size() >= 6;
+
+      // Only admin can mark payments verified or rejected
+      allow update, delete: if isAdmin();
+    }
+  }
+}
