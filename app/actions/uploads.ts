@@ -1,8 +1,5 @@
 'use server'
 
-import { getAdminAuth, getAdminDb, isFirebaseAdminConfigured } from '@/lib/firebase-admin'
-import { createUploadSignature, getCloudinaryConfig } from '@/lib/cloudinary'
-
 export type UploadTicketResult =
   | {
       ok: true
@@ -24,35 +21,51 @@ export type UploadTicketResult =
  *
  * The client uploads the file directly to Cloudinary with this signature, so file
  * bytes never pass through the Next.js server (no 4.5MB serverless body limit).
+ *
+ * NOTE: dependencies are imported dynamically inside try/catch so a server setup
+ * problem returns a readable error instead of an opaque 500 in production.
  */
 export async function createUploadTicket(input: {
   idToken: string
   listingId: string
   kind: 'image' | 'doc'
 }): Promise<UploadTicketResult> {
-  const config = getCloudinaryConfig()
-  if (!config) {
-    return {
-      ok: false,
-      message: 'Cloudinary is not configured on the server. Set CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET.',
-    }
-  }
-  if (!isFirebaseAdminConfigured()) {
-    return {
-      ok: false,
-      message: 'Firebase Admin SDK credentials are not configured on the server.',
-    }
-  }
-  if (!input.idToken || !input.listingId) {
-    return { ok: false, message: 'Authentication token and listing ID are required.' }
-  }
-  if (!/^[A-Za-z0-9_-]{1,64}$/.test(input.listingId)) {
-    return { ok: false, message: 'Invalid listing ID.' }
-  }
-
   try {
-    const decoded = await getAdminAuth().verifyIdToken(input.idToken)
-    const listingSnap = await getAdminDb().collection('listings').doc(input.listingId).get()
+    const [{ getCloudinaryConfig, getMissingCloudinaryEnv, createUploadSignature }, admin] =
+      await Promise.all([import('@/lib/cloudinary'), import('@/lib/firebase-admin')])
+
+    const missingCloudinary = getMissingCloudinaryEnv()
+    if (missingCloudinary.length > 0) {
+      return {
+        ok: false,
+        message: `Cloudinary is not configured on the server. Missing env: ${missingCloudinary.join(', ')}.`,
+      }
+    }
+    const config = getCloudinaryConfig()
+    if (!config) {
+      return {
+        ok: false,
+        message: 'Cloudinary is not configured on the server.',
+      }
+    }
+
+    const missingAdmin = admin.getMissingAdminEnv()
+    if (missingAdmin.length > 0) {
+      return {
+        ok: false,
+        message: `Firebase Admin SDK credentials are not configured on the server. Missing/invalid env: ${missingAdmin.join(', ')}.`,
+      }
+    }
+
+    if (!input || !input.idToken || !input.listingId) {
+      return { ok: false, message: 'Authentication token and listing ID are required.' }
+    }
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(input.listingId)) {
+      return { ok: false, message: 'Invalid listing ID.' }
+    }
+
+    const decoded = await admin.getAdminAuth().verifyIdToken(input.idToken)
+    const listingSnap = await admin.getAdminDb().collection('listings').doc(input.listingId).get()
     if (!listingSnap.exists) {
       return { ok: false, message: 'Listing not found.' }
     }
@@ -82,7 +95,8 @@ export async function createUploadTicket(input: {
       uploadType: isDoc ? 'private' : undefined,
     }
   } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err)
     console.error('createUploadTicket error:', err)
-    return { ok: false, message: 'Failed to authorize upload.' }
+    return { ok: false, message: `Upload authorization failed: ${detail}` }
   }
 }

@@ -98,6 +98,7 @@ export function AddListingView({ onSubmitted }: { onSubmitted?: () => void }) {
 
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [errorDetail, setErrorDetail] = useState('')
   const [submitted, setSubmitted] = useState(false)
   // Reuse the same listing ID if a previous attempt created the doc but failed during upload.
   const draftIdRef = useRef<string | null>(null)
@@ -122,6 +123,7 @@ export function AddListingView({ onSubmitted }: { onSubmitted?: () => void }) {
     setDocFiles([])
     setUploadKey((k) => k + 1)
     setError('')
+    setErrorDetail('')
     draftIdRef.current = null
   }
 
@@ -159,6 +161,7 @@ export function AddListingView({ onSubmitted }: { onSubmitted?: () => void }) {
 
     setSubmitting(true)
     setError('')
+    setErrorDetail('')
     try {
       const listingId = draftIdRef.current ?? generateListingId()
       if (!draftIdRef.current) {
@@ -203,6 +206,7 @@ export function AddListingView({ onSubmitted }: { onSubmitted?: () => void }) {
     } catch (err) {
       console.error('Failed to submit listing:', err)
       setError(t.seller.submitError)
+      setErrorDetail(err instanceof Error ? err.message : '')
     } finally {
       setSubmitting(false)
     }
@@ -486,9 +490,17 @@ export function AddListingView({ onSubmitted }: { onSubmitted?: () => void }) {
         </FormSection>
 
         {error && (
-          <p role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            {error}
-          </p>
+          <div
+            role="alert"
+            className="flex flex-col gap-1 rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          >
+            <p>{error}</p>
+            {errorDetail && (
+              <p className="font-mono text-xs break-words opacity-80" dir="ltr">
+                {errorDetail}
+              </p>
+            )}
+          </div>
         )}
 
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">

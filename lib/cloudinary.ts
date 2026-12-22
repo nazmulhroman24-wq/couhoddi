@@ -6,12 +6,30 @@ export type CloudinaryConfig = {
   apiSecret: string
 }
 
+/** Reads an env var safely: trims whitespace and strips accidental surrounding quotes. */
+function readEnv(name: string): string {
+  const raw = process.env[name]
+  if (!raw) return ''
+  return raw.trim().replace(/^["']|["']$/g, '').trim()
+}
+
+/** Returns which Cloudinary env vars are missing (names only, never values). */
+export function getMissingCloudinaryEnv(): string[] {
+  const missing: string[] = []
+  if (!(readEnv('NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME') || readEnv('CLOUDINARY_CLOUD_NAME'))) {
+    missing.push('NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME')
+  }
+  if (!readEnv('CLOUDINARY_API_KEY')) missing.push('CLOUDINARY_API_KEY')
+  if (!readEnv('CLOUDINARY_API_SECRET')) missing.push('CLOUDINARY_API_SECRET')
+  return missing
+}
+
 /** Returns Cloudinary credentials from env, or null if any are missing. Server-only. */
 export function getCloudinaryConfig(): CloudinaryConfig | null {
   const cloudName =
-    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || process.env.CLOUDINARY_CLOUD_NAME
-  const apiKey = process.env.CLOUDINARY_API_KEY
-  const apiSecret = process.env.CLOUDINARY_API_SECRET
+    readEnv('NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME') || readEnv('CLOUDINARY_CLOUD_NAME')
+  const apiKey = readEnv('CLOUDINARY_API_KEY')
+  const apiSecret = readEnv('CLOUDINARY_API_SECRET')
   if (!cloudName || !apiKey || !apiSecret) return null
   return { cloudName, apiKey, apiSecret }
 }
