@@ -1,15 +1,16 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import { Inter, IBM_Plex_Mono, Hind_Siliguri } from 'next/font/google'
+import { Inter, IBM_Plex_Mono, Noto_Sans_Bengali } from 'next/font/google'
 import { LanguageProvider } from '@/lib/i18n'
 import { AuthProvider } from '@/lib/use-auth'
 import './globals.css'
 
 const _inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
-const _hindSiliguri = Hind_Siliguri({
+const _notoSansBengali = Noto_Sans_Bengali({
   subsets: ['bengali', 'latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-bengali',
+  display: 'swap',
 })
 const _plexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-plex-mono' })
 
@@ -39,7 +40,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="bn" className={`bg-background ${_hindSiliguri.variable} ${_inter.variable} ${_plexMono.variable}`}>
+    <html lang="bn" className={`bg-background ${_notoSansBengali.variable} ${_inter.variable} ${_plexMono.variable}`}>
       <body className="font-sans antialiased">
         <LanguageProvider>
           <AuthProvider>{children}</AuthProvider>

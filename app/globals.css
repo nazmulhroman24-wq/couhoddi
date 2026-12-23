@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: var(--font-bengali), var(--font-inter), 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+  --font-sans: var(--font-bengali), 'Kalpurush', 'SolaimanLipi', 'Noto Sans Bengali', var(--font-inter), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), 'IBM Plex Mono', monospace;
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
