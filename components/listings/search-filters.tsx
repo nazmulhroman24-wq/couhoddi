@@ -45,7 +45,7 @@ function FilterSelect({
   const items = [{ label: placeholder, value: '' }, ...options]
   return (
     <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className="text-xs text-muted-foreground">
+      <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
         {label}
       </Label>
       <Select
@@ -54,7 +54,7 @@ function FilterSelect({
         onValueChange={(v) => onChange((v as string) ?? '')}
         disabled={disabled}
       >
-        <SelectTrigger id={id} className="h-10 w-full bg-card">
+        <SelectTrigger id={id} className="h-10 w-full rounded-lg bg-card">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -106,15 +106,15 @@ export function SearchFilters({
           openAuthModal({ reason: t.auth.reasonFilterListings })
         }
       }}
-      className="flex flex-col gap-4 rounded-lg border bg-background p-4 shadow-sm md:p-5"
+      className="flex flex-col gap-4 rounded-2xl border border-border/80 bg-card/95 p-5 shadow-[0_14px_45px_-16px_rgba(6,78,59,0.14)] backdrop-blur-sm md:p-6"
     >
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <div className="relative flex-1">
-          <Label htmlFor="q" className="sr-only">
-            {t.filters.searchAria}
-          </Label>
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="q" className="text-xs font-medium text-muted-foreground">
+          {t.filters.searchLabel}
+        </Label>
+        <div className="relative">
           <Search
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-primary/70"
             aria-hidden="true"
           />
           <Input
@@ -125,15 +125,12 @@ export function SearchFilters({
               if (requireAuthForFilter()) set({ query: e.target.value })
             }}
             placeholder={t.filters.searchPlaceholder}
-            className="h-11 bg-card pl-9"
+            className="h-11 rounded-lg border-border/80 bg-muted/50 pl-10 text-sm focus-visible:bg-card"
           />
         </div>
-        <Button type="submit" size="lg" className="h-11 px-6">
-          {!isAuthenticated && <Lock className="size-3.5" aria-hidden="true" />}
-          {t.filters.searchBtn}
-        </Button>
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+
+      <div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-[1fr_1fr_1fr_1fr_auto]">
         <FilterSelect
           id="district"
           label={t.filters.district}
@@ -181,10 +178,19 @@ export function SearchFilters({
             if (requireAuthForFilter()) set({ size: v })
           }}
         />
+        <Button
+          type="submit"
+          size="lg"
+          className="col-span-2 h-10 rounded-lg px-7 font-semibold shadow-sm shadow-primary/25 lg:col-span-1"
+        >
+          {!isAuthenticated && <Lock className="size-3.5" aria-hidden="true" />}
+          {t.filters.searchBtn}
+        </Button>
       </div>
+
       {!isAuthenticated && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Lock className="size-3.5 text-primary" aria-hidden="true" />
+          <Lock className="size-3.5 shrink-0 text-amber-500" aria-hidden="true" />
           <span>{t.auth.reasonFilterListings}</span>
         </p>
       )}

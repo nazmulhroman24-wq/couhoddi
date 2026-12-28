@@ -41,7 +41,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="bn" className={`bg-background ${_notoSansBengali.variable} ${_inter.variable} ${_plexMono.variable}`}>
-      <body className="font-sans antialiased">
+      <body suppressHydrationWarning className="font-sans antialiased">
         <LanguageProvider>
           <AuthProvider>{children}</AuthProvider>
         </LanguageProvider>

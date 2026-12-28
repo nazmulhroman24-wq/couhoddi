@@ -164,7 +164,9 @@ export const COPY = {
     },
     footer: {
       copyright: '© ২০২৬ চৌহদ্দি (Couhoddi)। ক্রেতা ও বিক্রেতার মধ্যে কাগজপত্রসহ যোগাযোগের প্ল্যাটফর্ম।',
-      disclaimer: 'প্রতিটি নথি প্রকাশের আগে অ্যাডমিন কর্তৃক প্রাথমিক যাচাই করা হয়।',
+      disclaimerLabel: 'দায়বদ্ধতা:',
+      disclaimer:
+        'প্রতিটি নথি প্রকাশের আগে অভ্যন্তরীণ কর্তৃপক্ষ প্রাথমিক যাচাই করে। চূড়ান্ত বৈধতা উকিল/সরকারি অফিসে নিশ্চিত করুন।',
     },
     auth: {
       titleMethod: 'চৌহদ্দিতে সাইন ইন করুন',
@@ -208,11 +210,23 @@ export const COPY = {
     },
     listings: {
       eyebrow: 'খতিয়ান ও দাগ নথি প্রাথমিক যাচাইয়ের পর প্রতিটি লিস্টিং প্রকাশিত হয়',
+      headingStart: 'মৌজা থেকে দলিল —',
+      headingHighlight: 'নিশ্চিন্তে',
+      headingEnd: 'খুঁজে নিন আপনার পছন্দের জমি।',
       heading: 'মৌজা থেকে দলিল — নিশ্চিন্তে খুঁজে নিন আপনার পছন্দের জমি।',
       subheading:
         'জেলা, উপজেলা ও মৌজা অনুযায়ী যাচাইকৃত জমি খুঁজুন। সরাসরি যোগাযোগের আগেই প্রয়োজনীয় কাগজপত্র দেখে নিন।',
       resultsHeading: 'সর্বশেষ লিস্টিং',
+      resultsPrefix: 'সর্বশেষ',
+      resultsHighlight: 'লিস্টিং',
       resultsCount: (n: number) => `${toBanglaDigits(n)} টি জমি পাওয়া গেছে`,
+      viewGrid: 'গ্রিড',
+      viewList: 'লিস্ট',
+      sortLabel: 'সাজান',
+      sortNewest: 'নতুন প্রথম',
+      sortPriceAsc: 'দাম: কম → বেশি',
+      sortPriceDesc: 'দাম: বেশি → কম',
+      sortSizeDesc: 'পরিমাণ: বড় → ছোট',
       emptyTitle: 'এই ফিল্টারে কোনো জমি পাওয়া যায়নি।',
       clearFilters: 'ফিল্টার মুছুন',
       loading: 'লিস্টিং লোড হচ্ছে…',
@@ -222,9 +236,28 @@ export const COPY = {
       emptyAllDesc: 'প্রথম জমি যোগ করতে "জমি বিক্রি করুন" থেকে লিস্টিং জমা দিন — অ্যাডমিন অনুমোদনের পর এখানে দেখা যাবে।',
       postFirst: 'জমি যোগ করুন',
     },
+    howItWorks: {
+      eyebrow: 'সহজ ৩টি ধাপে',
+      title: 'কীভাবে কাজ করে চৌহদ্দি',
+      steps: [
+        {
+          title: 'জমি খুঁজুন ও বাছাই করুন',
+          desc: 'জেলা, উপজেলা, মৌজা ও বাজেট অনুযায়ী যাচাইকৃত জমির ছবি ও প্রাথমিক তথ্য দেখুন।',
+        },
+        {
+          title: 'কাগজপত্র আনলক করুন',
+          desc: '৳ ৩০০ (বেসিক) বা ৳ ৫০০ (পূর্ণাঙ্গ) পেমেন্ট করে খতিয়ান, দাগ, দলিল ও ওয়ারিশান পিডিএফ ডাউনলোড করুন।',
+        },
+        {
+          title: 'সরাসরি মালিকের সাথে যোগাযোগ',
+          desc: 'মালিকের ফোন নম্বর পেয়ে কাগজপত্র যাচাই ও পরবর্তী আলোচনার জন্য সরাসরি কথা বলুন।',
+        },
+      ],
+    },
     filters: {
+      searchLabel: 'অনুসন্ধান',
       searchAria: 'মৌজা, উপজেলা বা কিওয়ার্ড দিয়ে খুঁজুন',
-      searchPlaceholder: 'মৌজা, উপজেলা বা কিওয়ার্ড দিয়ে খুঁজুন',
+      searchPlaceholder: 'মৌজা, উপজেলা বা কিওয়ার্ড লিখুন...',
       searchBtn: 'খুঁজুন',
       district: 'জেলা',
       allDistricts: 'সকল জেলা',
@@ -441,7 +474,9 @@ export const COPY = {
     },
     footer: {
       copyright: '© 2026 Couhoddi. Connecting buyers and sellers with verified land documents.',
-      disclaimer: 'All documents are preliminarily reviewed by admin before listing.',
+      disclaimerLabel: 'Disclaimer:',
+      disclaimer:
+        'All documents are preliminarily reviewed before listing. Please confirm final legal validity with a lawyer or government land office.',
     },
     auth: {
       titleMethod: 'Sign in to Couhoddi',
@@ -485,11 +520,23 @@ export const COPY = {
     },
     listings: {
       eyebrow: 'Every listing checked against Khatian & Dag records',
+      headingStart: 'From Mouza to Deed — find land',
+      headingHighlight: 'with confidence.',
+      headingEnd: '',
       heading: 'Find land you can trust, from Mouza to Deed.',
       subheading:
         'Search verified plots across Bangladesh by District, Upazila and Mouza. See the records before you visit.',
       resultsHeading: 'Latest listings',
+      resultsPrefix: 'Latest',
+      resultsHighlight: 'listings',
       resultsCount: (n: number) => `${n} ${n === 1 ? 'property' : 'properties'} found`,
+      viewGrid: 'Grid',
+      viewList: 'List',
+      sortLabel: 'Sort',
+      sortNewest: 'Newest first',
+      sortPriceAsc: 'Price: Low → High',
+      sortPriceDesc: 'Price: High → Low',
+      sortSizeDesc: 'Size: Largest first',
       emptyTitle: 'No properties match these filters.',
       clearFilters: 'Clear filters',
       loading: 'Loading listings…',
@@ -499,9 +546,28 @@ export const COPY = {
       emptyAllDesc: 'Submit the first one from "Sell Land" — it will appear here once an admin approves it.',
       postFirst: 'Post a listing',
     },
+    howItWorks: {
+      eyebrow: 'In 3 simple steps',
+      title: 'How Couhoddi works',
+      steps: [
+        {
+          title: 'Search & shortlist plots',
+          desc: 'Browse verified listings by District, Upazila, Mouza, and budget with clear photos and key details.',
+        },
+        {
+          title: 'Unlock official PDFs',
+          desc: 'Pay BDT 300 (Basic) or BDT 500 (Complete) to access time-limited Khatian, Dag, Deed & Warishan PDFs.',
+        },
+        {
+          title: 'Contact the owner directly',
+          desc: 'Get the owner’s phone number to verify records and continue discussions directly.',
+        },
+      ],
+    },
     filters: {
+      searchLabel: 'Search',
       searchAria: 'Search by Mouza, Upazila or keyword',
-      searchPlaceholder: 'Search by Mouza, Upazila or keyword',
+      searchPlaceholder: 'Search by Mouza, Upazila or keyword...',
       searchBtn: 'Search',
       district: 'District',
       allDistricts: 'All districts',

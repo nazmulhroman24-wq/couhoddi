@@ -1,7 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Home, FileSearch, PlusSquare, ShieldCheck, Landmark, LogOut, Globe } from 'lucide-react'
+import {
+  Home,
+  FileSearch,
+  PlusSquare,
+  ShieldCheck,
+  Landmark,
+  LogOut,
+  AlertTriangle,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { Property } from '@/lib/data'
@@ -125,37 +133,62 @@ export function AppShell() {
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 md:px-6">
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-card/95 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 md:px-6">
           <button
             type="button"
             onClick={() => setView('listings')}
-            className="flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-2"
+            className="flex shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-2"
           >
-            <span className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/25">
               <Landmark className="size-5" aria-hidden="true" />
             </span>
             <span className="flex flex-col items-start leading-tight">
-              <span className="text-base font-semibold tracking-tight">{t.brand}</span>
-              <span className="hidden text-xs text-muted-foreground sm:inline">{t.tagline}</span>
+              <span className="text-base font-bold tracking-tight text-foreground">{t.brand}</span>
+              <span className="hidden text-[11px] text-muted-foreground sm:inline">{t.tagline}</span>
             </span>
           </button>
 
-          <div className="flex items-center gap-2">
+          <nav aria-label={t.header.navAria} className="hidden lg:block">
+            <ul className="flex items-center gap-1.5">
+              {navItems.map(({ id, label, icon: Icon }) => {
+                const active = view === id
+                return (
+                  <li key={id}>
+                    <button
+                      type="button"
+                      onClick={() => handleNavChange(id)}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'flex items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-all',
+                        active
+                          ? 'bg-secondary text-primary shadow-xs ring-1 ring-primary/15'
+                          : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                      )}
+                    >
+                      <Icon className="size-4" aria-hidden="true" />
+                      {label}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-2">
             <div
               role="group"
               aria-label={t.header.switchLangAria}
               className="flex items-center rounded-lg border bg-muted/60 p-0.5 text-xs font-medium"
             >
-              <Globe className="mx-1.5 hidden size-3.5 text-muted-foreground sm:block" aria-hidden="true" />
               <button
                 type="button"
                 onClick={() => setLang('bn')}
                 aria-pressed={lang === 'bn'}
                 className={cn(
-                  'rounded-md px-2 py-1 transition-colors',
+                  'rounded-md px-2.5 py-1 transition-all',
                   lang === 'bn'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    ? 'bg-card text-foreground shadow-xs'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -166,9 +199,9 @@ export function AppShell() {
                 onClick={() => setLang('en')}
                 aria-pressed={lang === 'en'}
                 className={cn(
-                  'rounded-md px-2 py-1 transition-colors',
+                  'rounded-md px-2.5 py-1 transition-all',
                   lang === 'en'
-                    ? 'bg-primary text-primary-foreground shadow-xs'
+                    ? 'bg-card text-foreground shadow-xs'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -207,18 +240,22 @@ export function AppShell() {
                 </Button>
               </div>
             ) : (
-              <Button variant="outline" size="sm" onClick={() => openAuthModal()}>
+              <Button variant="outline" size="sm" className="h-9 px-3.5" onClick={() => openAuthModal()}>
                 {t.header.signIn}
               </Button>
             )}
-            <Button size="sm" className="hidden md:inline-flex" onClick={handlePostListing}>
+            <Button
+              size="sm"
+              className="hidden h-9 px-4 font-semibold shadow-sm shadow-primary/20 md:inline-flex"
+              onClick={handlePostListing}
+            >
               {t.header.postListing}
             </Button>
           </div>
         </div>
 
-        <nav aria-label={t.header.navAria} className="mx-auto max-w-7xl px-2 md:px-4">
-          <ul className="flex gap-1 overflow-x-auto">
+        <nav aria-label={t.header.navAria} className="mx-auto max-w-7xl border-t border-border/50 px-2 lg:hidden">
+          <ul className="flex gap-1 overflow-x-auto py-1.5">
             {navItems.map(({ id, label, icon: Icon }) => {
               const active = view === id
               return (
@@ -228,10 +265,10 @@ export function AppShell() {
                     onClick={() => handleNavChange(id)}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-3 text-sm font-medium transition-colors',
+                      'flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                       active
-                        ? 'border-primary text-primary'
-                        : 'border-transparent text-muted-foreground hover:text-foreground',
+                        ? 'bg-secondary text-primary'
+                        : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
                     )}
                   >
                     <Icon className="size-4" aria-hidden="true" />
@@ -303,10 +340,16 @@ export function AppShell() {
           ))}
       </main>
 
-      <footer className="border-t bg-card">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between md:px-6">
-          <p>{t.footer.copyright}</p>
-          <p>{t.footer.disclaimer}</p>
+      <footer className="mt-auto bg-slate-900 text-slate-300">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-xs leading-relaxed md:flex-row md:items-center md:justify-between md:px-6">
+          <p className="text-slate-300">{t.footer.copyright}</p>
+          <p className="flex max-w-xl items-start gap-2 text-slate-400">
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />
+            <span>
+              <strong className="font-semibold text-amber-300">{t.footer.disclaimerLabel}</strong>{' '}
+              {t.footer.disclaimer}
+            </span>
+          </p>
         </div>
       </footer>
 
