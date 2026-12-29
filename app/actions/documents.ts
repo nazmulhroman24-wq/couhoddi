@@ -7,6 +7,7 @@ import {
 } from '@/lib/firebase-admin'
 import { createPrivateDownloadUrl, isCloudinaryConfigured } from '@/lib/cloudinary'
 import type {
+  AdminDocumentsResult,
   ListingDoc,
   PaymentAmount,
   PaymentDoc,
@@ -142,6 +143,91 @@ export async function getSignedDocumentUrls(input: {
       ok: false,
       code: 'unknown',
       message: 'Failed to generate signed document URLs.',
+    }
+  }
+}
+
+/**
+ * Generates 10-minute signed download URLs for ALL documents in a listing
+ * specifically for verified Admins (`users/{uid}.role === 'admin'`).
+ */
+export async function getAdminDocumentUrls(input: {
+  listingId: string
+  idToken: string
+}): Promise<AdminDocumentsResult> {
+  if (!isFirebaseAdminConfigured()) {
+    return {
+      ok: false,
+      code: 'admin_not_configured',
+      message:
+        'Firebase Admin SDK credentials are not configured yet on the server (.env.local).',
+    }
+  }
+
+  if (!isCloudinaryConfigured()) {
+    return {
+      ok: false,
+      code: 'storage_not_configured',
+      message: 'File storage (Cloudinary) is not configured yet on the server.',
+    }
+  }
+
+  if (!input.idToken || !input.listingId) {
+    return {
+      ok: false,
+      code: 'unauthenticated',
+      message: 'Authentication token and listing ID are required.',
+    }
+  }
+
+  try {
+    const adminAuth = getAdminAuth()
+    const adminDb = getAdminDb()
+
+    const decoded = await adminAuth.verifyIdToken(input.idToken)
+    const userSnap = await adminDb.collection('users').doc(decoded.uid).get()
+    if (!userSnap.exists || userSnap.data()?.role !== 'admin') {
+      return {
+        ok: false,
+        code: 'forbidden',
+        message: 'Only admins can inspect submitted documents.',
+      }
+    }
+
+    const listingSnap = await adminDb.collection('listings').doc(input.listingId).get()
+    if (!listingSnap.exists) {
+      return {
+        ok: false,
+        code: 'listing_not_found',
+        message: 'Listing not found.',
+      }
+    }
+
+    const listing = listingSnap.data() as ListingDoc
+    const allPaths = Array.isArray(listing.docPaths) ? listing.docPaths : []
+
+    const expiresMs = Date.now() + SIGNED_URL_TTL_SECONDS * 1000
+    const expiresAtSeconds = Math.floor(expiresMs / 1000)
+    const expiresAtIso = new Date(expiresMs).toISOString()
+
+    const documents: SignedDocumentItem[] = allPaths.map((storagePath) => ({
+      name: getFileDisplayName(storagePath),
+      path: storagePath,
+      url: createPrivateDownloadUrl(storagePath, expiresAtSeconds),
+      expiresAt: expiresAtIso,
+    }))
+
+    return {
+      ok: true,
+      expiresInSeconds: SIGNED_URL_TTL_SECONDS,
+      documents,
+    }
+  } catch (err) {
+    console.error('getAdminDocumentUrls error:', err)
+    return {
+      ok: false,
+      code: 'unknown',
+      message: 'Failed to load documents for review.',
     }
   }
 }

@@ -88,8 +88,8 @@ export function PhotoUpload({ onChange }: { onChange: (files: File[]) => void })
           addPhotos(e.dataTransfer.files)
         }}
         className={cn(
-          'flex flex-col items-center gap-3 rounded-lg border-2 border-dashed px-6 py-8 text-center transition-colors',
-          dragging ? 'border-primary bg-secondary' : 'border-input bg-muted/50',
+          'flex flex-col items-center gap-3 rounded-xl border-2 border-dashed px-6 py-8 text-center transition-colors',
+          dragging ? 'border-primary bg-secondary' : 'border-input bg-muted/40',
         )}
       >
         <span className="flex size-12 items-center justify-center rounded-full bg-card text-primary shadow-sm">

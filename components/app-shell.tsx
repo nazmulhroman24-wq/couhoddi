@@ -211,6 +211,12 @@ export function AppShell() {
 
             {user ? (
               <div className="flex items-center gap-1.5">
+                {isAdmin && (
+                  <span className="hidden items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 md:inline-flex">
+                    <ShieldCheck className="size-3" aria-hidden="true" />
+                    {t.nav.admin}
+                  </span>
+                )}
                 <div className="flex items-center gap-2 rounded-full border bg-muted/50 py-1 pr-2.5 pl-1">
                   {user.photoURL ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -327,6 +333,7 @@ export function AppShell() {
               onChanged={() => {
                 void loadListings()
               }}
+              onPostListing={handlePostListing}
             />
           ) : (
             <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-24 text-center">

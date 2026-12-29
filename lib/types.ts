@@ -104,3 +104,21 @@ export type SignedDocumentsResult =
         | 'unknown'
       message: string
     }
+
+export type AdminDocumentsResult =
+  | {
+      ok: true
+      expiresInSeconds: number
+      documents: SignedDocumentItem[]
+    }
+  | {
+      ok: false
+      code:
+        | 'unauthenticated'
+        | 'forbidden'
+        | 'admin_not_configured'
+        | 'storage_not_configured'
+        | 'listing_not_found'
+        | 'unknown'
+      message: string
+    }
