@@ -22,7 +22,12 @@ export function DocumentUpload({ onChange }: { onChange: (files: File[]) => void
     const accepted: DocItem[] = []
     let rejected = 0
     for (const f of Array.from(list)) {
-      if (f.type !== 'application/pdf' || f.size > MAX_BYTES) rejected++
+      // Some systems report PDFs with an empty / octet-stream MIME type, so fall
+      // back to the file extension when the MIME type is not specific.
+      const isPdf =
+        f.type === 'application/pdf' ||
+        ((!f.type || f.type === 'application/octet-stream') && /\.pdf$/i.test(f.name))
+      if (!isPdf || f.size > MAX_BYTES) rejected++
       else accepted.push({ id: `${f.name}-${Date.now()}-${Math.random()}`, file: f })
     }
     setError(rejected ? t.upload.skippedErr(rejected) : '')

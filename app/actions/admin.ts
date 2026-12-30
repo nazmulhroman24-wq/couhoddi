@@ -49,9 +49,15 @@ export async function getAdminListings(input: { idToken: string }): Promise<Admi
         privSnap && privSnap.exists ? (privSnap.data() as Partial<ListingPrivateDoc>) : null
 
       const legacyPaths = Array.isArray(data.docPaths) ? data.docPaths : []
-      const docPaths = Array.isArray(priv?.docPaths) ? priv!.docPaths : legacyPaths
-      const docCount =
-        typeof data.docCount === 'number' ? data.docCount : docPaths.length
+      const hasPrivatePaths = Boolean(priv && Array.isArray(priv.docPaths))
+      const docPaths = hasPrivatePaths ? priv!.docPaths! : legacyPaths
+      // private/info is the source of truth; fall back to the public counter only
+      // when the private document has no docPaths array.
+      const docCount = hasPrivatePaths
+        ? docPaths.length
+        : typeof data.docCount === 'number'
+          ? data.docCount
+          : docPaths.length
 
       return {
         ...data,

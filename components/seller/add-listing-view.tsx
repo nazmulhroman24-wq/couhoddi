@@ -176,6 +176,11 @@ export function AddListingView({ onSubmitted }: { onSubmitted?: () => void }) {
         setError(t.seller.photosRequired)
         return false
       }
+    } else if (target === 4) {
+      if (docFiles.length === 0) {
+        setError(t.seller.docsRequired)
+        return false
+      }
     }
 
     if (missing.length > 0) {
@@ -229,6 +234,11 @@ export function AddListingView({ onSubmitted }: { onSubmitted?: () => void }) {
     }
     if (!validateStep(3)) {
       setStep(3)
+      return
+    }
+    // Documents are the core paid content — never submit a listing without any PDF.
+    if (!validateStep(4)) {
+      setStep(4)
       return
     }
 
