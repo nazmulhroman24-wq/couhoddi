@@ -691,16 +691,25 @@ export function AddListingView({ onSubmitted }: { onSubmitted?: () => void }) {
 
             {step < 4 ? (
               <Button
+                key="wizard-next"
                 type="button"
                 size="lg"
                 className="h-11 rounded-xl px-7 font-semibold shadow-sm shadow-primary/25"
-                onClick={handleNext}
+                onClick={(e) => {
+                  // Without this, React reuses the same <button> node for the submit
+                  // button on step 4 and flips its type to "submit" during this click,
+                  // so the browser's default action submits the form immediately
+                  // (skipping the PDF step).
+                  e.preventDefault()
+                  handleNext()
+                }}
               >
                 {t.seller.nextBtn}
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Button>
             ) : (
               <Button
+                key="wizard-submit"
                 type="submit"
                 size="lg"
                 className="h-11 rounded-xl px-7 font-semibold shadow-sm shadow-primary/25"
