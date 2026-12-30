@@ -1,7 +1,6 @@
 'use client'
 
 import {
-  addDoc,
   collection,
   doc,
   getDoc,
@@ -19,10 +18,7 @@ import { createUploadTicket, type UploadTicketResult } from '@/app/actions/uploa
 import type {
   ListingDoc,
   ListingStatus,
-  PaymentAmount,
   PaymentDoc,
-  PaymentMethod,
-  PaymentStatus,
   SizeUnit,
   UserDoc,
   UserRole,
@@ -99,6 +95,8 @@ async function uploadWithTicket(file: File, ticket: Extract<UploadTicketResult, 
   form.append('signature', ticket.signature)
   form.append('folder', ticket.folder)
   if (ticket.uploadType) form.append('type', ticket.uploadType)
+  form.append('allowed_formats', ticket.allowedFormats)
+  form.append('max_file_size', String(ticket.maxFileSize))
 
   const res = await fetch(
     `https://api.cloudinary.com/v1_1/${ticket.cloudName}/${ticket.resourceType}/upload`,
@@ -179,12 +177,11 @@ export async function createListing(input: CreateListingInput): Promise<string> 
   const id = input.id || generateListingId()
   const listingRef = doc(db, 'listings', id)
 
+  // 1. Public document: only data that is safe to show to every visitor once approved.
   await setDoc(listingRef, {
     id,
     title: input.title ?? '',
     ownerName: input.ownerName,
-    ownerPhone: input.ownerPhone,
-    ownerNid: input.ownerNid ?? '',
     possession: input.possession,
     landType: input.landType ?? '',
     price: input.price,
@@ -198,12 +195,20 @@ export async function createListing(input: CreateListingInput): Promise<string> 
     khatianNo: input.khatianNo,
     description: input.description ?? '',
     images: input.images,
+    docCount: input.docPaths.length,
     status: 'pending' satisfies ListingStatus,
-    docPaths: input.docPaths,
     submittedBy: input.submittedBy,
     createdAt: serverTimestamp(),
     reviewedAt: null,
     reviewedBy: null,
+  })
+
+  // 2. Private document (owner-only while pending): contact details + protected PDF IDs.
+  // Written in a separate call so security rules can verify the parent listing exists.
+  await setDoc(doc(db, 'listings', id, 'private', 'info'), {
+    ownerPhone: input.ownerPhone,
+    ownerNid: input.ownerNid ?? '',
+    docPaths: input.docPaths,
   })
 
   return id
@@ -211,14 +216,25 @@ export async function createListing(input: CreateListingInput): Promise<string> 
 
 /**
  * Attaches uploaded media to a listing the caller owns (status must still be pending,
- * enforced by firestore.rules). Called after the listing doc exists so Storage rules
- * can verify ownership via the listing document.
+ * enforced by firestore.rules).
+ * - `images` are public and stored on the listing document.
+ * - `docPaths` are protected Cloudinary IDs and stored in `listings/{id}/private/info`.
  */
 export async function updateListingMedia(
   listingId: string,
   media: { images?: string[]; docPaths?: string[] },
 ): Promise<void> {
-  await updateDoc(doc(db, 'listings', listingId), media)
+  if (media.images) {
+    await updateDoc(doc(db, 'listings', listingId), { images: media.images })
+  }
+  if (media.docPaths) {
+    await setDoc(
+      doc(db, 'listings', listingId, 'private', 'info'),
+      { docPaths: media.docPaths },
+      { merge: true },
+    )
+    await updateDoc(doc(db, 'listings', listingId), { docCount: media.docPaths.length })
+  }
 }
 
 export async function getApprovedListings(): Promise<ListingDoc[]> {
@@ -227,12 +243,6 @@ export async function getApprovedListings(): Promise<ListingDoc[]> {
     where('status', '==', 'approved'),
     orderBy('createdAt', 'desc'),
   )
-  const snap = await getDocs(q)
-  return snap.docs.map((d) => ({ ...(d.data() as ListingDoc), id: d.id }))
-}
-
-export async function getAllListings(): Promise<ListingDoc[]> {
-  const q = query(collection(db, 'listings'), orderBy('createdAt', 'desc'))
   const snap = await getDocs(q)
   return snap.docs.map((d) => ({ ...(d.data() as ListingDoc), id: d.id }))
 }
@@ -247,27 +257,6 @@ export async function updateListingStatus(
     reviewedAt: serverTimestamp(),
     reviewedBy: adminUid,
   })
-}
-
-export async function submitPayment(input: {
-  listingId: string
-  buyerUid: string
-  amount: PaymentAmount
-  method: PaymentMethod
-  txId: string
-}): Promise<string> {
-  const docRef = await addDoc(collection(db, 'payments'), {
-    listingId: input.listingId,
-    buyerUid: input.buyerUid,
-    amount: input.amount,
-    method: input.method,
-    txId: input.txId.trim(),
-    status: 'pending' satisfies PaymentStatus,
-    verifiedBy: null,
-    createdAt: serverTimestamp(),
-    verifiedAt: null,
-  })
-  return docRef.id
 }
 
 export async function getBuyerPaymentsForListing(
@@ -287,16 +276,4 @@ export async function getAllPayments(): Promise<PaymentDoc[]> {
   const q = query(collection(db, 'payments'), orderBy('createdAt', 'desc'))
   const snap = await getDocs(q)
   return snap.docs.map((d) => ({ ...(d.data() as PaymentDoc), id: d.id }))
-}
-
-export async function updatePaymentStatus(
-  paymentId: string,
-  status: PaymentStatus,
-  adminUid: string,
-): Promise<void> {
-  await updateDoc(doc(db, 'payments', paymentId), {
-    status,
-    verifiedBy: adminUid,
-    verifiedAt: serverTimestamp(),
-  })
 }

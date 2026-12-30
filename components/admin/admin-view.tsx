@@ -17,19 +17,27 @@ import {
   CheckSquare,
   XCircle,
   BarChart3,
+  CreditCard,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { DISTRICTS } from '@/lib/data'
-import { getAllListings, updateListingStatus } from '@/lib/firestore'
+import { getAllPayments, updateListingStatus } from '@/lib/firestore'
+import { getAdminListings } from '@/app/actions/admin'
 import { timestampToIso } from '@/lib/listing-mapper'
 import { useAuth } from '@/lib/use-auth'
-import type { ListingDoc, ListingStatus } from '@/lib/types'
+import type {
+  AdminListingRow,
+  ListingStatus,
+  PaymentDoc,
+  PaymentStatus,
+} from '@/lib/types'
 import {
   DISTRICT_LABELS_BN,
   UPAZILA_LABELS_BN,
+  formatBDTLoc,
   formatDateLoc,
   getDistrictLabel,
   getUpazilaLabel,
@@ -58,6 +66,18 @@ const AVATAR_TONES = [
   'bg-amber-100 text-amber-800',
 ]
 
+const PAY_STATUS_PILL: Record<PaymentStatus, string> = {
+  pending: 'bg-amber-50 text-amber-800 border-amber-200/80',
+  verified: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+  rejected: 'bg-rose-50 text-rose-800 border-rose-200/80',
+}
+
+const PAY_STATUS_DOT: Record<PaymentStatus, string> = {
+  pending: 'bg-amber-500',
+  verified: 'bg-emerald-500',
+  rejected: 'bg-rose-500',
+}
+
 function getOwnerInitials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   if (parts.length === 0) return '—'
@@ -78,25 +98,36 @@ export function AdminView({
   onPostListing?: () => void
 }) {
   const { lang, t } = useLanguage()
-  const { user } = useAuth()
-  const [rows, setRows] = useState<ListingDoc[]>([])
+  const { user, getIdToken } = useAuth()
+  const [rows, setRows] = useState<AdminListingRow[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [actionError, setActionError] = useState('')
   const [busyId, setBusyId] = useState<string | null>(null)
   const [lastUpdated, setLastUpdated] = useState<string>('')
 
+  const [tab, setTab] = useState<'listings' | 'payments'>('listings')
+
+  const [payments, setPayments] = useState<PaymentDoc[] | null>(null)
+  const [paymentsLoading, setPaymentsLoading] = useState(true)
+  const [paymentsError, setPaymentsError] = useState(false)
+  const [payStatusFilter, setPayStatusFilter] = useState<'all' | PaymentStatus>('all')
+  const [payQuery, setPayQuery] = useState('')
+
   const [query, setQuery] = useState('')
   const [districtFilter, setDistrictFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState<'all' | ListingStatus>('all')
-  const [reviewing, setReviewing] = useState<ListingDoc | null>(null)
+  const [reviewing, setReviewing] = useState<AdminListingRow | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     setLoadError(false)
     try {
-      const docs = await getAllListings()
-      setRows(docs)
+      const idToken = await getIdToken()
+      if (!idToken) throw new Error('Not authenticated')
+      const res = await getAdminListings({ idToken })
+      if (!res.ok) throw new Error(res.message)
+      setRows(res.listings)
       setLastUpdated(new Date().toISOString())
     } catch (err) {
       console.error('Failed to load admin listings:', err)
@@ -104,11 +135,26 @@ export function AdminView({
     } finally {
       setLoading(false)
     }
+  }, [getIdToken])
+
+  const loadPayments = useCallback(async () => {
+    setPaymentsLoading(true)
+    setPaymentsError(false)
+    try {
+      const list = await getAllPayments()
+      setPayments(list)
+    } catch (err) {
+      console.error('Failed to load payments:', err)
+      setPaymentsError(true)
+    } finally {
+      setPaymentsLoading(false)
+    }
   }, [])
 
   useEffect(() => {
     void load()
-  }, [load])
+    void loadPayments()
+  }, [load, loadPayments])
 
   const statusLabel: Record<ListingStatus, string> = {
     pending: t.admin.statusPending,
@@ -142,6 +188,34 @@ export function AdminView({
       return true
     })
   }, [rows, statusFilter, districtFilter, query])
+
+  const paymentRows = payments ?? []
+  const payPendingCount = paymentRows.filter((p) => p.status === 'pending').length
+  const payVerifiedCount = paymentRows.filter((p) => p.status === 'verified').length
+  const payRejectedCount = paymentRows.filter((p) => p.status === 'rejected').length
+
+  const filteredPayments = useMemo(() => {
+    const q = payQuery.trim().toLowerCase()
+    return (payments ?? []).filter((p) => {
+      if (payStatusFilter !== 'all' && p.status !== payStatusFilter) return false
+      if (!q) return true
+      const haystacks = [
+        p.id,
+        p.listingId,
+        p.txId,
+        p.buyerName ?? '',
+        p.buyerEmail ?? '',
+        p.buyerUid,
+      ]
+      return haystacks.some((v) => v.toLowerCase().includes(q))
+    })
+  }, [payments, payStatusFilter, payQuery])
+
+  const payStatusLabel: Record<PaymentStatus, string> = {
+    pending: t.admin.payStatusPending,
+    verified: t.admin.payStatusVerified,
+    rejected: t.admin.payStatusRejected,
+  }
 
   async function setStatus(id: string, status: ListingStatus) {
     if (!user) return
@@ -192,7 +266,7 @@ export function AdminView({
           r.sizeUnit,
           r.dagNo,
           r.khatianNo,
-          Array.isArray(r.docPaths) ? r.docPaths.length : 0,
+          r.docCount,
           r.status,
           timestampToIso(r.createdAt) ?? '',
         ]
@@ -303,6 +377,56 @@ export function AdminView({
       </section>
 
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 md:px-6">
+        {/* Section tabs: Listings / Payments */}
+        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-border/80 bg-card p-1.5 shadow-xs">
+          <button
+            type="button"
+            onClick={() => setTab('listings')}
+            aria-pressed={tab === 'listings'}
+            className={cn(
+              'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
+              tab === 'listings'
+                ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/25'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+          >
+            <ClipboardList className="size-4" aria-hidden="true" />
+            {t.admin.tabListings}
+            <span
+              className={cn(
+                'rounded-full px-1.5 py-0.5 font-mono text-[10px]',
+                tab === 'listings' ? 'bg-white/20' : 'bg-muted',
+              )}
+            >
+              {localizeDigits(totalCount, lang)}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('payments')}
+            aria-pressed={tab === 'payments'}
+            className={cn(
+              'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all',
+              tab === 'payments'
+                ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/25'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+          >
+            <CreditCard className="size-4" aria-hidden="true" />
+            {t.admin.tabPayments}
+            <span
+              className={cn(
+                'rounded-full px-1.5 py-0.5 font-mono text-[10px]',
+                tab === 'payments' ? 'bg-white/20' : 'bg-muted',
+              )}
+            >
+              {localizeDigits(paymentRows.length, lang)}
+            </span>
+          </button>
+        </div>
+
+        {tab === 'listings' ? (
+          <>
         {/* 4 Summary Stat Cards */}
         <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-label={t.admin.summaryAria}>
           {statCards.map(({ label, value, badge, topBar, iconWrap, badgeStyle, Icon }) => (
@@ -491,7 +615,7 @@ export function AdminView({
                   {filteredRows.map((r, rowIdx) => {
                     const submittedIso = timestampToIso(r.createdAt)
                     const busy = busyId === r.id
-                    const docCount = Array.isArray(r.docPaths) ? r.docPaths.length : 0
+                    const docCount = r.docCount
                     const avatarTone = AVATAR_TONES[rowIdx % AVATAR_TONES.length]
 
                     return (
@@ -513,7 +637,7 @@ export function AdminView({
                             </span>
                             <div className="min-w-0">
                               <p className="truncate font-semibold text-foreground">{r.ownerName}</p>
-                              <p className="font-mono text-xs text-muted-foreground">{r.ownerPhone}</p>
+                              <p className="font-mono text-xs text-muted-foreground">{r.ownerPhone || '—'}</p>
                             </div>
                           </div>
                         </TableCell>
@@ -602,6 +726,176 @@ export function AdminView({
             </div>
           )}
         </section>
+          </>
+        ) : (
+          <>
+            <section className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-5 py-4">
+                <div>
+                  <h2 className="text-base font-bold text-foreground">{t.admin.paymentsTitle}</h2>
+                  <p className="text-xs text-muted-foreground">{t.admin.paymentsDesc}</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative">
+                    <Search
+                      className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      value={payQuery}
+                      onChange={(e) => setPayQuery(e.target.value)}
+                      placeholder={t.admin.paymentsSearch}
+                      className="h-8 w-56 rounded-lg bg-muted/40 pl-8 text-xs"
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 rounded-lg text-xs"
+                    onClick={() => void loadPayments()}
+                    disabled={paymentsLoading}
+                  >
+                    <RefreshCw className={cn('size-3.5', paymentsLoading && 'animate-spin')} aria-hidden="true" />
+                    {t.admin.refreshBtn}
+                  </Button>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-border/60 px-5 py-3">
+                {(
+                  [
+                    { id: 'all', label: t.admin.filterAll, count: paymentRows.length },
+                    { id: 'pending', label: t.admin.payStatusPending, count: payPendingCount },
+                    { id: 'verified', label: t.admin.payStatusVerified, count: payVerifiedCount },
+                    { id: 'rejected', label: t.admin.payStatusRejected, count: payRejectedCount },
+                  ] as const
+                ).map((pill) => {
+                  const active = payStatusFilter === pill.id
+                  return (
+                    <button
+                      key={pill.id}
+                      type="button"
+                      onClick={() => setPayStatusFilter(pill.id)}
+                      aria-pressed={active}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-all',
+                        active
+                          ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                          : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground',
+                      )}
+                    >
+                      <span>{pill.label}</span>
+                      <span
+                        className={cn(
+                          'rounded-full px-1.5 font-mono text-[10px]',
+                          active ? 'bg-white/20 text-primary-foreground' : 'bg-muted text-muted-foreground',
+                        )}
+                      >
+                        {localizeDigits(pill.count, lang)}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              {paymentsLoading ? (
+                <div className="flex items-center justify-center gap-2 px-6 py-16 text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin text-primary" aria-hidden="true" />
+                  <span role="status">{t.admin.paymentsLoading}</span>
+                </div>
+              ) : paymentsError ? (
+                <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+                  <p className="font-medium text-destructive">{t.admin.paymentsLoadError}</p>
+                  <Button variant="outline" onClick={() => void loadPayments()}>
+                    {t.admin.retry}
+                  </Button>
+                </div>
+              ) : paymentRows.length === 0 ? (
+                <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+                  <p className="text-muted-foreground">{t.admin.paymentsEmpty}</p>
+                </div>
+              ) : filteredPayments.length === 0 ? (
+                <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+                  <p className="text-muted-foreground">{t.admin.paymentsEmptyFiltered}</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setPayQuery('')
+                      setPayStatusFilter('all')
+                    }}
+                  >
+                    {t.listings.clearFilters}
+                  </Button>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-muted/40 hover:bg-muted/40">
+                        <TableHead className="px-5 text-xs font-semibold">{t.admin.colBuyer}</TableHead>
+                        <TableHead className="text-xs font-semibold">{t.admin.colListing}</TableHead>
+                        <TableHead className="text-xs font-semibold">{t.admin.colAmount}</TableHead>
+                        <TableHead className="text-xs font-semibold">{t.admin.colMethod}</TableHead>
+                        <TableHead className="text-xs font-semibold">{t.admin.colTrx}</TableHead>
+                        <TableHead className="text-xs font-semibold">{t.admin.colDate}</TableHead>
+                        <TableHead className="px-5 text-xs font-semibold">{t.admin.colStatus}</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredPayments.map((p) => {
+                        const dateIso = timestampToIso(p.createdAt)
+                        return (
+                          <TableRow key={p.id} className="hover:bg-muted/30">
+                            <TableCell className="px-5">
+                              <p className="truncate font-semibold text-foreground">
+                                {p.buyerName || t.admin.buyerFallback}
+                              </p>
+                              <p className="truncate text-xs text-muted-foreground">
+                                {p.buyerEmail || p.buyerUid.slice(0, 12)}
+                              </p>
+                            </TableCell>
+                            <TableCell>
+                              <span className="inline-flex rounded-md bg-secondary px-2 py-1 font-mono text-xs font-semibold text-primary">
+                                {p.listingId}
+                              </span>
+                            </TableCell>
+                            <TableCell className="font-semibold text-foreground">
+                              {formatBDTLoc(p.amount, lang)}
+                            </TableCell>
+                            <TableCell>
+                              <span className="text-sm font-medium text-foreground">
+                                {p.method === 'bkash' ? t.locked.payment.bkash : t.locked.payment.nagad}
+                              </span>
+                              <span className="ml-1.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                                {p.mode === 'sandbox' ? t.admin.sandboxBadge : t.admin.manualBadge}
+                              </span>
+                            </TableCell>
+                            <TableCell className="font-mono text-xs text-muted-foreground">{p.txId}</TableCell>
+                            <TableCell className="text-sm text-muted-foreground">
+                              {dateIso ? formatDateLoc(dateIso, lang) : '—'}
+                            </TableCell>
+                            <TableCell>
+                              <span
+                                className={cn(
+                                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold whitespace-nowrap',
+                                  PAY_STATUS_PILL[p.status],
+                                )}
+                              >
+                                <span className={cn('size-1.5 rounded-full', PAY_STATUS_DOT[p.status])} aria-hidden="true" />
+                                {payStatusLabel[p.status]}
+                              </span>
+                            </TableCell>
+                          </TableRow>
+                        )
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </section>
+          </>
+        )}
       </div>
 
       <ReviewListingModal

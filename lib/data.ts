@@ -13,8 +13,6 @@ export type Property = {
   verified: boolean
   dag: string
   khatian: string
-  ownerPhone?: string
-  docPaths?: string[]
   mapsLink?: string
   description?: string
   createdAt?: string

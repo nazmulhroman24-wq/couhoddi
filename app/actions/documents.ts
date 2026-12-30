@@ -9,7 +9,7 @@ import { createPrivateDownloadUrl, isCloudinaryConfigured } from '@/lib/cloudina
 import type {
   AdminDocumentsResult,
   ListingDoc,
-  PaymentAmount,
+  ListingPrivateDoc,
   PaymentDoc,
   SignedDocumentItem,
   SignedDocumentsResult,
@@ -17,20 +17,52 @@ import type {
 
 const SIGNED_URL_TTL_SECONDS = 10 * 60 // 10 minutes
 const BASIC_DOC_LIMIT = 2 // 300 BDT unlocks first 2 docs (Khatian + Dag map)
+const BASIC_MIN_TOTAL = 300
+const FULL_MIN_TOTAL = 500
 
 function getFileDisplayName(storagePath: string) {
   const parts = storagePath.split('/')
   return parts[parts.length - 1] || storagePath
 }
 
+type PrivateInfo = {
+  ownerPhone: string
+  ownerNid: string
+  docPaths: string[]
+}
+
 /**
- * Generates 10-minute v4 Signed URLs for protected PDF documents inside
- * `listings/{listingId}/docs/*` ONLY after verifying:
+ * Reads `listings/{id}/private/info`, falling back to the deprecated fields on the
+ * listing document so listings created before the split keep working.
+ */
+async function readPrivateInfo(
+  adminDb: ReturnType<typeof getAdminDb>,
+  listingId: string,
+  listing: ListingDoc,
+): Promise<PrivateInfo> {
+  const privSnap = await adminDb
+    .collection('listings')
+    .doc(listingId)
+    .collection('private')
+    .doc('info')
+    .get()
+  const priv = privSnap.exists ? (privSnap.data() as Partial<ListingPrivateDoc>) : {}
+
+  const legacyPaths = Array.isArray(listing.docPaths) ? listing.docPaths : []
+  return {
+    ownerPhone: priv.ownerPhone ?? listing.ownerPhone ?? '',
+    ownerNid: priv.ownerNid ?? listing.ownerNid ?? '',
+    docPaths: Array.isArray(priv.docPaths) ? priv.docPaths : legacyPaths,
+  }
+}
+
+/**
+ * Generates 10-minute signed download URLs for protected PDF documents ONLY after
+ * verifying server-side:
  * 1. The buyer's Firebase ID token via Admin Auth
- * 2. A `verified` payment record in Firestore for (buyerUid, listingId)
- *
- * Amount 300 unlocks the first 2 basic documents (Khatian & Dag map).
- * Amount 500 unlocks all documents in `docPaths`.
+ * 2. Payments for (buyerUid, listingId) whose SUM reaches a tier:
+ *    - >= 300 BDT (Basic): first 2 documents (Khatian + Dag map)
+ *    - >= 500 BDT (Full): all documents (300 Basic + 200 upgrade, or 500 directly)
  */
 export async function getSignedDocumentUrls(input: {
   listingId: string
@@ -76,33 +108,21 @@ export async function getSignedDocumentUrls(input: {
       .where('listingId', '==', input.listingId)
       .get()
 
-    if (paymentsSnap.empty) {
+    const payments = paymentsSnap.docs.map((doc) => doc.data() as PaymentDoc)
+    const verifiedPayments = payments.filter((p) => p.status === 'verified')
+    const totalPaid = verifiedPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0)
+
+    if (totalPaid < BASIC_MIN_TOTAL) {
       return {
         ok: false,
         code: 'payment_required',
-        message: 'No payment found for this property.',
+        message: 'A completed payment is required to download documents.',
       }
     }
 
-    const payments = paymentsSnap.docs.map((doc) => doc.data() as PaymentDoc)
-    const verifiedPayments = payments.filter((p) => p.status === 'verified')
+    const tier = totalPaid >= FULL_MIN_TOTAL ? 'full' : 'basic'
 
-    if (verifiedPayments.length === 0) {
-      const hasPending = payments.some((p) => p.status === 'pending')
-      return {
-        ok: false,
-        code: hasPending ? 'payment_pending' : 'payment_required',
-        message: hasPending
-          ? 'Your payment is pending admin verification.'
-          : 'A verified payment is required to download documents.',
-      }
-    }
-
-    // Pick the highest verified amount (500 unlocks full pack over 300)
-    const maxAmount: PaymentAmount = verifiedPayments.some((p) => p.amount >= 500) ? 500 : 300
-    const tier = maxAmount === 500 ? 'full' : 'basic'
-
-    // 3. Load listing metadata & raw protected Storage paths
+    // 3. Load listing (must be approved) + private info (contact + protected paths)
     const listingSnap = await adminDb.collection('listings').doc(input.listingId).get()
     if (!listingSnap.exists) {
       return {
@@ -113,8 +133,17 @@ export async function getSignedDocumentUrls(input: {
     }
 
     const listing = listingSnap.data() as ListingDoc
-    const allPaths = Array.isArray(listing.docPaths) ? listing.docPaths : []
-    const allowedPaths = tier === 'full' ? allPaths : allPaths.slice(0, BASIC_DOC_LIMIT)
+    if (listing.status !== 'approved') {
+      return {
+        ok: false,
+        code: 'listing_not_approved',
+        message: 'This listing is not available.',
+      }
+    }
+
+    const privateInfo = await readPrivateInfo(adminDb, input.listingId, listing)
+    const allowedPaths =
+      tier === 'full' ? privateInfo.docPaths : privateInfo.docPaths.slice(0, BASIC_DOC_LIMIT)
 
     // 4. Generate time-limited signed download URLs (private raw assets on Cloudinary)
     const expiresMs = Date.now() + SIGNED_URL_TTL_SECONDS * 1000
@@ -131,8 +160,8 @@ export async function getSignedDocumentUrls(input: {
     return {
       ok: true,
       tier,
-      amount: maxAmount,
-      ownerPhone: listing.ownerPhone,
+      amount: totalPaid,
+      ownerPhone: privateInfo.ownerPhone,
       ownerName: listing.ownerName,
       expiresInSeconds: SIGNED_URL_TTL_SECONDS,
       documents,
@@ -150,6 +179,7 @@ export async function getSignedDocumentUrls(input: {
 /**
  * Generates 10-minute signed download URLs for ALL documents in a listing
  * specifically for verified Admins (`users/{uid}.role === 'admin'`).
+ * Also returns the private owner info (phone, NID) for the review screen.
  */
 export async function getAdminDocumentUrls(input: {
   listingId: string
@@ -204,13 +234,13 @@ export async function getAdminDocumentUrls(input: {
     }
 
     const listing = listingSnap.data() as ListingDoc
-    const allPaths = Array.isArray(listing.docPaths) ? listing.docPaths : []
+    const privateInfo = await readPrivateInfo(adminDb, input.listingId, listing)
 
     const expiresMs = Date.now() + SIGNED_URL_TTL_SECONDS * 1000
     const expiresAtSeconds = Math.floor(expiresMs / 1000)
     const expiresAtIso = new Date(expiresMs).toISOString()
 
-    const documents: SignedDocumentItem[] = allPaths.map((storagePath) => ({
+    const documents: SignedDocumentItem[] = privateInfo.docPaths.map((storagePath) => ({
       name: getFileDisplayName(storagePath),
       path: storagePath,
       url: createPrivateDownloadUrl(storagePath, expiresAtSeconds),
@@ -220,6 +250,8 @@ export async function getAdminDocumentUrls(input: {
     return {
       ok: true,
       expiresInSeconds: SIGNED_URL_TTL_SECONDS,
+      ownerPhone: privateInfo.ownerPhone,
+      ownerNid: privateInfo.ownerNid,
       documents,
     }
   } catch (err) {

@@ -35,8 +35,6 @@ export function listingToProperty(listing: ListingDoc): Property {
     verified: listing.status === 'approved',
     dag: listing.dagNo,
     khatian: listing.khatianNo,
-    ownerPhone: listing.ownerPhone,
-    docPaths: Array.isArray(listing.docPaths) ? listing.docPaths : [],
     mapsLink: listing.mapsLink,
     description: listing.description,
     createdAt: timestampToIso(listing.createdAt),

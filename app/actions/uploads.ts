@@ -11,6 +11,10 @@ export type UploadTicketResult =
       resourceType: 'image' | 'raw'
       /** Only set for private PDF documents; omitted for public images. */
       uploadType?: 'private'
+      /** Signed restriction: comma-separated extensions Cloudinary will accept. */
+      allowedFormats: string
+      /** Signed restriction: max file size in bytes. */
+      maxFileSize: number
     }
   | { ok: false; message: string }
 
@@ -80,7 +84,14 @@ export async function createUploadTicket(input: {
     const isDoc = input.kind === 'doc'
     const timestamp = Math.floor(Date.now() / 1000)
     const folder = `couhoddi/listings/${input.listingId}/${isDoc ? 'docs' : 'images'}`
-    const params: Record<string, string | number> = { timestamp, folder }
+    const allowedFormats = isDoc ? 'pdf' : 'jpg,jpeg,png,webp'
+    const maxFileSize = isDoc ? 25 * 1024 * 1024 : 5 * 1024 * 1024
+    const params: Record<string, string | number> = {
+      timestamp,
+      folder,
+      allowed_formats: allowedFormats,
+      max_file_size: maxFileSize,
+    }
     if (isDoc) params.type = 'private'
 
     const signature = createUploadSignature(params, config.apiSecret)
@@ -93,6 +104,8 @@ export async function createUploadTicket(input: {
       folder,
       resourceType: isDoc ? 'raw' : 'image',
       uploadType: isDoc ? 'private' : undefined,
+      allowedFormats,
+      maxFileSize,
     }
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err)

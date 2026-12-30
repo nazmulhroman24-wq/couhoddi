@@ -37,8 +37,11 @@ import { LockedDocuments, type UnlockTier } from '@/components/details/locked-do
 export function PropertyDetailsView({ property, onBack }: { property: Property; onBack: () => void }) {
   const { isAuthenticated, openAuthModal } = useAuth()
   const { lang, t } = useLanguage()
-  const [unlockedMap, setUnlockedMap] = useState<Record<string, UnlockTier | undefined>>({})
-  const unlockedTier = unlockedMap[property.id]
+  const [unlockedMap, setUnlockedMap] = useState<
+    Record<string, { tier: UnlockTier; ownerPhone?: string } | undefined>
+  >({})
+  const unlockedInfo = unlockedMap[property.id]
+  const visiblePhone = unlockedInfo?.ownerPhone?.trim() ?? ''
 
   const title = property.title
   const mouza = property.mouza
@@ -78,7 +81,7 @@ export function PropertyDetailsView({ property, onBack }: { property: Property; 
     { icon: MapPin, label: t.details.mouza, value: mouza, sub: `${upazila}, ${district}` },
   ]
 
-  const isPhoneVisible = Boolean(isAuthenticated && unlockedTier)
+  const isPhoneVisible = Boolean(isAuthenticated && unlockedInfo)
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-5 px-4 py-5 md:px-6 md:py-8">
@@ -226,8 +229,17 @@ export function PropertyDetailsView({ property, onBack }: { property: Property; 
 
         <aside className="flex flex-col gap-5 lg:sticky lg:top-24">
           <LockedDocuments
+            key={property.id}
             property={property}
-            onTierChange={(tier) => setUnlockedMap((prev) => ({ ...prev, [property.id]: tier }))}
+            onTierChange={(tier, ownerPhone) =>
+              setUnlockedMap((prev) => {
+                if (!tier) {
+                  if (!prev[property.id]) return prev
+                  return { ...prev, [property.id]: undefined }
+                }
+                return { ...prev, [property.id]: { tier, ownerPhone } }
+              })
+            }
           />
 
           <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-xs">
@@ -243,7 +255,9 @@ export function PropertyDetailsView({ property, onBack }: { property: Property; 
                 <div className="min-w-0">
                   <p className="text-[11px] text-muted-foreground">{t.details.quickContact.hotlineLabel}</p>
                   <p className="font-mono text-sm font-semibold text-foreground">
-                    {isPhoneVisible ? property.ownerPhone || '+880 1711 234 482' : '+880 1XXX-XXXXXX'}
+                    {isPhoneVisible
+                      ? visiblePhone || t.locked.phoneUnavailable
+                      : '+880 1XXX-XXXXXX'}
                   </p>
                 </div>
               </li>

@@ -60,20 +60,17 @@ export function ReviewListingModal({
   const [docsLoading, setDocsLoading] = useState(false)
   const [docsError, setDocsError] = useState<string | null>(null)
   const [signedDocs, setSignedDocs] = useState<SignedDocumentItem[]>([])
+  const [privateInfo, setPrivateInfo] = useState<{ ownerPhone: string; ownerNid: string } | null>(
+    null,
+  )
+  const listingId = listing?.id ?? null
 
   useEffect(() => {
-    if (!open || !listing) {
+    if (!open || !listingId) {
       setSignedDocs([])
       setDocsError(null)
       setDocsLoading(false)
-      return
-    }
-
-    const rawPaths = Array.isArray(listing.docPaths) ? listing.docPaths : []
-    if (rawPaths.length === 0) {
-      setSignedDocs([])
-      setDocsError(null)
-      setDocsLoading(false)
+      setPrivateInfo(null)
       return
     }
 
@@ -87,10 +84,11 @@ export function ReviewListingModal({
           if (!cancelled) setDocsError('Authentication token unavailable.')
           return
         }
-        const res = await getAdminDocumentUrls({ listingId: listing!.id, idToken })
+        const res = await getAdminDocumentUrls({ listingId: listingId!, idToken })
         if (cancelled) return
         if (res.ok) {
           setSignedDocs(res.documents)
+          setPrivateInfo({ ownerPhone: res.ownerPhone, ownerNid: res.ownerNid })
         } else {
           setDocsError(res.message)
           setSignedDocs([])
@@ -109,12 +107,19 @@ export function ReviewListingModal({
     return () => {
       cancelled = true
     }
-  }, [open, listing, getIdToken])
+  }, [open, listingId, getIdToken])
 
   if (!listing) return null
 
   const sizeShatak = listing.sizeUnit === 'acre' ? listing.size * 100 : listing.size
-  const rawPaths = Array.isArray(listing.docPaths) ? listing.docPaths : []
+  const docCount =
+    typeof listing.docCount === 'number'
+      ? listing.docCount
+      : Array.isArray(listing.docPaths)
+        ? listing.docPaths.length
+        : 0
+  const ownerPhone = privateInfo?.ownerPhone || listing.ownerPhone || '—'
+  const ownerNid = privateInfo?.ownerNid || listing.ownerNid || '—'
   const statusLabel: Record<ListingStatus, string> = {
     pending: t.admin.statusPending,
     approved: t.admin.statusApproved,
@@ -152,11 +157,11 @@ export function ReviewListingModal({
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">{t.admin.phoneLabel}</dt>
-                <dd className="font-mono font-medium text-foreground">{listing.ownerPhone}</dd>
+                <dd className="font-mono font-medium text-foreground">{ownerPhone}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">{t.admin.review.nidLabel}</dt>
-                <dd className="font-mono font-medium text-foreground">{listing.ownerNid || '—'}</dd>
+                <dd className="font-mono font-medium text-foreground">{ownerNid}</dd>
               </div>
               <div>
                 <dt className="text-xs text-muted-foreground">{t.admin.review.priceLabel}</dt>
@@ -248,7 +253,7 @@ export function ReviewListingModal({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-1.5 text-xs font-bold tracking-wide text-muted-foreground uppercase">
                 <FileText className="size-3.5 text-primary" aria-hidden="true" />
-                {t.admin.review.docsHeading} ({t.admin.filesChip(rawPaths.length)})
+                {t.admin.review.docsHeading} ({t.admin.filesChip(docCount)})
               </h3>
               {signedDocs.length > 0 && (
                 <span className="inline-flex items-center gap-1 text-[11px] text-primary">
@@ -258,7 +263,7 @@ export function ReviewListingModal({
               )}
             </div>
 
-            {rawPaths.length === 0 ? (
+            {docCount === 0 ? (
               <p className="rounded-xl border border-dashed bg-muted/30 px-4 py-6 text-center text-sm text-muted-foreground">
                 {t.admin.noDocs}
               </p>
@@ -268,31 +273,14 @@ export function ReviewListingModal({
                 <span>{t.admin.review.docsLoading}</span>
               </div>
             ) : docsError ? (
-              <div className="flex flex-col gap-3">
-                <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-950">
-                  <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
-                  <div className="flex flex-col gap-1">
-                    <p className="font-semibold">
-                      {t.admin.review.docsErrorPrefix} {docsError}
-                    </p>
-                    <p className="text-amber-900/80">{t.admin.review.docsFallbackHint}</p>
-                  </div>
+              <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-950">
+                <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
+                <div className="flex flex-col gap-1">
+                  <p className="font-semibold">
+                    {t.admin.review.docsErrorPrefix} {docsError}
+                  </p>
+                  <p className="text-amber-900/80">{t.admin.review.docsFallbackHint}</p>
                 </div>
-                <ul className="flex flex-col gap-2">
-                  {rawPaths.map((path, idx) => (
-                    <li
-                      key={path + idx}
-                      className="flex items-center gap-3 rounded-xl border bg-card px-3.5 py-2.5 text-sm"
-                    >
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-                        <FileText className="size-4" aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0 flex-1 truncate font-mono text-xs text-foreground">
-                        {path.split('/').pop() || path}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
               </div>
             ) : (
               <ul className="flex flex-col gap-2">
