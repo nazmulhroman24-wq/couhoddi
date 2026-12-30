@@ -88,6 +88,13 @@ type CloudinaryUploadResponse = {
 }
 
 async function uploadWithTicket(file: File, ticket: Extract<UploadTicketResult, { ok: true }>): Promise<CloudinaryUploadResponse> {
+  // Size is checked here because Cloudinary's signed upload does not accept a
+  // `max_file_size` field (including it breaks the signature).
+  if (file.size > ticket.maxFileSize) {
+    const limitMb = Math.round(ticket.maxFileSize / (1024 * 1024))
+    throw new Error(`"${file.name}" is larger than the ${limitMb} MB limit.`)
+  }
+
   const form = new FormData()
   form.append('file', file)
   form.append('api_key', ticket.apiKey)
@@ -96,7 +103,6 @@ async function uploadWithTicket(file: File, ticket: Extract<UploadTicketResult, 
   form.append('folder', ticket.folder)
   if (ticket.uploadType) form.append('type', ticket.uploadType)
   form.append('allowed_formats', ticket.allowedFormats)
-  form.append('max_file_size', String(ticket.maxFileSize))
 
   const res = await fetch(
     `https://api.cloudinary.com/v1_1/${ticket.cloudName}/${ticket.resourceType}/upload`,

@@ -476,6 +476,8 @@ export const COPY = {
       addAnother: 'আরেকটি জমি যোগ করুন',
       submitting: 'ছবি আপলোড ও জমা হচ্ছে…',
       submitError: 'লিস্টিং জমা দেওয়া যায়নি। ইন্টারনেট ও Cloudinary সেটআপ দেখে আবার চেষ্টা করুন।',
+      submitPermissionError:
+        'লিস্টিং জমা দেওয়া যায়নি — ডাটাবেসের অনুমতি নেই। নিরাপত্তা নিয়ম (Firestore rules) আপডেট করা হয়নি; অ্যাডমিনের সাথে যোগাযোগ করুন।',
       requiredFields: 'অনুগ্রহ করে সব প্রয়োজনীয় ঘর সঠিকভাবে পূরণ করুন।',
       photosRequired: 'কমপক্ষে একটি জমির ছবি আপলোড করুন।',
     },
@@ -924,6 +926,8 @@ export const COPY = {
       addAnother: 'Add another listing',
       submitting: 'Uploading files and submitting…',
       submitError: 'Could not submit the listing. Check your connection and Cloudinary setup, then try again.',
+      submitPermissionError:
+        'Could not submit the listing — database permission denied. Firestore security rules are not up to date; please contact the administrator.',
       requiredFields: 'Please fill in all required fields correctly.',
       photosRequired: 'Please upload at least one property photo.',
     },

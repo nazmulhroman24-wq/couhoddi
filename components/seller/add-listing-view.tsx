@@ -283,7 +283,8 @@ export function AddListingView({ onSubmitted }: { onSubmitted?: () => void }) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) {
       console.error('Failed to submit listing:', err)
-      setError(t.seller.submitError)
+      const code = (err as { code?: string } | null)?.code
+      setError(code === 'permission-denied' ? t.seller.submitPermissionError : t.seller.submitError)
       setErrorDetail(err instanceof Error ? err.message : '')
     } finally {
       setSubmitting(false)

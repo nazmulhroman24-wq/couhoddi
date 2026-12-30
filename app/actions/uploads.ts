@@ -13,7 +13,11 @@ export type UploadTicketResult =
       uploadType?: 'private'
       /** Signed restriction: comma-separated extensions Cloudinary will accept. */
       allowedFormats: string
-      /** Signed restriction: max file size in bytes. */
+      /**
+       * Client-side size limit in bytes. NOT signed and NOT sent to Cloudinary:
+       * `max_file_size` is not part of Cloudinary's signed upload payload, and
+       * including it in the signature causes "Invalid Signature (401)".
+       */
       maxFileSize: number
     }
   | { ok: false; message: string }
@@ -90,7 +94,6 @@ export async function createUploadTicket(input: {
       timestamp,
       folder,
       allowed_formats: allowedFormats,
-      max_file_size: maxFileSize,
     }
     if (isDoc) params.type = 'private'
 
