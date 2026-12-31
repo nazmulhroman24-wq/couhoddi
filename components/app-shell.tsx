@@ -1,6 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
 import {
   Home,
   FileSearch,
@@ -12,132 +14,90 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import type { Property } from '@/lib/data'
-import { getApprovedListings } from '@/lib/firestore'
-import { listingToProperty } from '@/lib/listing-mapper'
 import { useAuth } from '@/lib/use-auth'
 import { useLanguage } from '@/lib/i18n'
 import { AuthModal } from '@/components/auth/auth-modal'
-import { ListingsView } from '@/components/listings/listings-view'
-import { PropertyDetailsView } from '@/components/details/property-details-view'
-import { AddListingView } from '@/components/seller/add-listing-view'
-import { AdminView } from '@/components/admin/admin-view'
 
-type View = 'listings' | 'details' | 'seller' | 'admin'
-
-export function AppShell() {
+export function AppShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname()
+  const router = useRouter()
   const { user, isAuthenticated, openAuthModal, signOut } = useAuth()
   const { lang, setLang, t } = useLanguage()
-  const [view, setView] = useState<View>('listings')
-  const [listings, setListings] = useState<Property[]>([])
-  const [listingsLoading, setListingsLoading] = useState(true)
-  const [listingsError, setListingsError] = useState(false)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  const loadListings = useCallback(async () => {
-    setListingsLoading(true)
-    setListingsError(false)
-    try {
-      const docs = await getApprovedListings()
-      setListings(docs.map(listingToProperty))
-    } catch (err) {
-      console.error('Failed to load approved listings:', err)
-      setListingsError(true)
-    } finally {
-      setListingsLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void loadListings()
-  }, [loadListings])
-
-  const selected = listings.find((p) => p.id === selectedId) ?? null
   const isAdmin = user?.role === 'admin'
   const displayName = user?.name ?? ''
   const displayInitials = user?.initials ?? ''
 
-  const allNavItems: { id: View; label: string; icon: typeof Home; adminOnly?: boolean }[] = [
-    { id: 'listings', label: t.nav.listings, icon: Home },
-    { id: 'details', label: t.nav.details, icon: FileSearch },
-    { id: 'seller', label: t.nav.seller, icon: PlusSquare },
-    { id: 'admin', label: t.nav.admin, icon: ShieldCheck, adminOnly: true },
+  const navItems: {
+    id: 'listings' | 'details' | 'seller' | 'admin'
+    href: string
+    label: string
+    icon: typeof Home
+    active: boolean
+    requiresAuth?: boolean
+  }[] = [
+    {
+      id: 'listings',
+      href: '/',
+      label: t.nav.listings,
+      icon: Home,
+      active: pathname === '/',
+    },
+    ...(pathname.startsWith('/listings/')
+      ? [
+          {
+            id: 'details' as const,
+            href: pathname,
+            label: t.nav.details,
+            icon: FileSearch,
+            active: true,
+          },
+        ]
+      : []),
+    {
+      id: 'seller',
+      href: '/sell',
+      label: t.nav.seller,
+      icon: PlusSquare,
+      active: pathname === '/sell',
+      requiresAuth: true,
+    },
+    ...(isAdmin
+      ? [
+          {
+            id: 'admin' as const,
+            href: '/admin',
+            label: t.nav.admin,
+            icon: ShieldCheck,
+            active: pathname === '/admin',
+          },
+        ]
+      : []),
   ]
-  const navItems = allNavItems.filter((item) => !item.adminOnly || isAdmin)
 
-  function openProperty(id: string) {
-    const navigate = () => {
-      setSelectedId(id)
-      setView('details')
-      window.scrollTo({ top: 0, behavior: 'smooth' })
-    }
-
+  function handleSellClick(e: React.MouseEvent<HTMLElement>) {
     if (!isAuthenticated) {
-      openAuthModal({
-        reason: t.auth.reasonViewListing,
-        onSuccess: navigate,
-      })
-      return
-    }
-
-    navigate()
-  }
-
-  function handleNavChange(id: View) {
-    if (id === 'admin' && !isAdmin) return
-    if (id === 'details' && !isAuthenticated) {
-      openAuthModal({
-        reason: t.auth.reasonViewListing,
-        onSuccess: () => {
-          setSelectedId((current) => current ?? listings[0]?.id ?? null)
-          setView('details')
-          window.scrollTo({ top: 0, behavior: 'smooth' })
-        },
-      })
-      return
-    }
-    if (id === 'details') {
-      setSelectedId((current) => current ?? listings[0]?.id ?? null)
-    }
-    if (id === 'seller' && !isAuthenticated) {
+      e.preventDefault()
       openAuthModal({
         reason: t.auth.reasonPostListing,
-        onSuccess: () => {
-          setView('seller')
-          window.scrollTo({ top: 0, behavior: 'smooth' })
-        },
+        onSuccess: () => router.push('/sell'),
       })
-      return
     }
-    setView(id)
-  }
-
-  function handlePostListing() {
-    if (!isAuthenticated) {
-      openAuthModal({
-        reason: t.auth.reasonPostListing,
-        onSuccess: () => {
-          setView('seller')
-          window.scrollTo({ top: 0, behavior: 'smooth' })
-        },
-      })
-      return
-    }
-    setView('seller')
   }
 
   async function handleSignOut() {
     await signOut()
-    setView('listings')
+    if (pathname === '/admin' || pathname === '/sell') {
+      router.push('/')
+    }
   }
 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-40 border-b border-border/70 bg-card/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 md:px-6">
-          <button
-            type="button"
-            onClick={() => setView('listings')}
+          <Link
+            href="/"
             className="flex shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-2"
           >
             <span className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm shadow-primary/25">
@@ -147,31 +107,28 @@ export function AppShell() {
               <span className="text-base font-bold tracking-tight text-foreground">{t.brand}</span>
               <span className="hidden text-[11px] text-muted-foreground sm:inline">{t.tagline}</span>
             </span>
-          </button>
+          </Link>
 
           <nav aria-label={t.header.navAria} className="hidden lg:block">
             <ul className="flex items-center gap-1.5">
-              {navItems.map(({ id, label, icon: Icon }) => {
-                const active = view === id
-                return (
-                  <li key={id}>
-                    <button
-                      type="button"
-                      onClick={() => handleNavChange(id)}
-                      aria-current={active ? 'page' : undefined}
-                      className={cn(
-                        'flex items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-all',
-                        active
-                          ? 'bg-secondary text-primary shadow-xs ring-1 ring-primary/15'
-                          : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
-                      )}
-                    >
-                      <Icon className="size-4" aria-hidden="true" />
-                      {label}
-                    </button>
-                  </li>
-                )
-              })}
+              {navItems.map(({ id, href, label, icon: Icon, active, requiresAuth }) => (
+                <li key={id}>
+                  <Link
+                    href={href}
+                    onClick={requiresAuth ? handleSellClick : undefined}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium transition-all',
+                      active
+                        ? 'bg-secondary text-primary shadow-xs ring-1 ring-primary/15'
+                        : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                    )}
+                  >
+                    <Icon className="size-4" aria-hidden="true" />
+                    {label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </nav>
 
@@ -212,10 +169,13 @@ export function AppShell() {
             {user ? (
               <div className="flex items-center gap-1.5">
                 {isAdmin && (
-                  <span className="hidden items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 md:inline-flex">
+                  <Link
+                    href="/admin"
+                    className="hidden items-center gap-1 rounded-full border border-amber-300/80 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 md:inline-flex"
+                  >
                     <ShieldCheck className="size-3" aria-hidden="true" />
                     {t.nav.admin}
-                  </span>
+                  </Link>
                 )}
                 <div className="flex items-center gap-2 rounded-full border bg-muted/50 py-1 pr-2.5 pl-1">
                   {user.photoURL ? (
@@ -253,7 +213,8 @@ export function AppShell() {
             <Button
               size="sm"
               className="hidden h-9 px-4 font-semibold shadow-sm shadow-primary/20 md:inline-flex"
-              onClick={handlePostListing}
+              render={<Link href="/sell" onClick={handleSellClick} />}
+              nativeButton={false}
             >
               {t.header.postListing}
             </Button>
@@ -262,90 +223,29 @@ export function AppShell() {
 
         <nav aria-label={t.header.navAria} className="mx-auto max-w-7xl border-t border-border/50 px-2 lg:hidden">
           <ul className="flex gap-1 overflow-x-auto py-1.5">
-            {navItems.map(({ id, label, icon: Icon }) => {
-              const active = view === id
-              return (
-                <li key={id}>
-                  <button
-                    type="button"
-                    onClick={() => handleNavChange(id)}
-                    aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      'flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                      active
-                        ? 'bg-secondary text-primary'
-                        : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
-                    )}
-                  >
-                    <Icon className="size-4" aria-hidden="true" />
-                    {label}
-                  </button>
-                </li>
-              )
-            })}
+            {navItems.map(({ id, href, label, icon: Icon, active, requiresAuth }) => (
+              <li key={id}>
+                <Link
+                  href={href}
+                  onClick={requiresAuth ? handleSellClick : undefined}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                    active
+                      ? 'bg-secondary text-primary'
+                      : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden="true" />
+                  {label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
       </header>
 
-      <main className="flex-1">
-        {view === 'listings' && (
-          <ListingsView
-            listings={listings}
-            loading={listingsLoading}
-            error={listingsError}
-            onRetry={() => void loadListings()}
-            onView={openProperty}
-            onPostListing={handlePostListing}
-          />
-        )}
-        {view === 'details' &&
-          (selected ? (
-            <PropertyDetailsView property={selected} onBack={() => setView('listings')} />
-          ) : (
-            <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-24 text-center">
-              <FileSearch className="size-10 text-muted-foreground" aria-hidden="true" />
-              <p className="text-muted-foreground">{t.details.notFound}</p>
-              <Button variant="outline" onClick={() => setView('listings')}>
-                {t.auth.backToListings}
-              </Button>
-            </div>
-          ))}
-        {view === 'seller' &&
-          (isAuthenticated ? (
-            <AddListingView
-              onSubmitted={() => {
-                void loadListings()
-              }}
-            />
-          ) : (
-            <ListingsView
-              listings={listings}
-              loading={listingsLoading}
-              error={listingsError}
-              onRetry={() => void loadListings()}
-              onView={openProperty}
-              onPostListing={handlePostListing}
-            />
-          ))}
-        {view === 'admin' &&
-          (isAdmin ? (
-            <AdminView
-              onChanged={() => {
-                void loadListings()
-              }}
-              onPostListing={handlePostListing}
-            />
-          ) : (
-            <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-24 text-center">
-              <ShieldCheck className="size-10 text-muted-foreground" aria-hidden="true" />
-              <h1 className="text-xl font-semibold">{t.auth.adminOnlyTitle}</h1>
-              <p className="text-sm text-muted-foreground">{t.auth.adminOnlyDesc}</p>
-              <Button variant="outline" onClick={() => setView('listings')}>
-                {t.auth.backToListings}
-              </Button>
-            </div>
-          ))}
-      </main>
+      <main className="flex-1">{children}</main>
 
       <footer className="mt-auto bg-slate-900 text-slate-300">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-xs leading-relaxed md:flex-row md:items-center md:justify-between md:px-6">

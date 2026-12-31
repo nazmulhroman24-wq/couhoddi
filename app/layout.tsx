@@ -3,6 +3,8 @@ import type { Metadata, Viewport } from 'next'
 import { Inter, IBM_Plex_Mono, Noto_Sans_Bengali } from 'next/font/google'
 import { LanguageProvider } from '@/lib/i18n'
 import { AuthProvider } from '@/lib/use-auth'
+import { AppShell } from '@/components/app-shell'
+import { SITE_URL } from '@/lib/site'
 import './globals.css'
 
 const _inter = Inter({ subsets: ['latin'], variable: '--font-inter' })
@@ -15,10 +17,33 @@ const _notoSansBengali = Noto_Sans_Bengali({
 const _plexMono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500'], variable: '--font-plex-mono' })
 
 export const metadata: Metadata = {
-  title: 'চৌহদ্দি — যাচাইকৃত জমির লিস্টিং, বাংলাদেশ',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'চৌহদ্দি — যাচাইকৃত জমির লিস্টিং, বাংলাদেশ',
+    template: '%s | চৌহদ্দি',
+  },
   description:
     'জেলা, উপজেলা ও মৌজা অনুযায়ী যাচাইকৃত জমি খুঁজুন। খতিয়ান, দাগ, দলিল ও ওয়ারিশান সনদসহ মালিকের সাথে সরাসরি যোগাযোগ করুন।',
-  generator: 'v0.app',
+  applicationName: 'চৌহদ্দি (Couhoddi)',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'bn_BD',
+    alternateLocale: ['en_US'],
+    siteName: 'চৌহদ্দি (Couhoddi)',
+    title: 'চৌহদ্দি — যাচাইকৃত জমির লিস্টিং, বাংলাদেশ',
+    description:
+      'জেলা, উপজেলা ও মৌজা অনুযায়ী যাচাইকৃত জমি খুঁজুন। খতিয়ান, দাগ, দলিল ও ওয়ারিশান সনদসহ মালিকের সাথে সরাসরি যোগাযোগ করুন।',
+    url: SITE_URL,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'চৌহদ্দি — যাচাইকৃত জমির লিস্টিং, বাংলাদেশ',
+    description:
+      'জেলা, উপজেলা ও মৌজা অনুযায়ী যাচাইকৃত জমি খুঁজুন। খতিয়ান, দাগ, দলিল ও ওয়ারিশান সনদসহ মালিকের সাথে সরাসরি যোগাযোগ করুন।',
+  },
   icons: {
     icon: [
       { url: '/icon-light-32x32.png', media: '(prefers-color-scheme: light)' },
@@ -43,7 +68,9 @@ export default function RootLayout({
     <html lang="bn" className={`bg-background ${_notoSansBengali.variable} ${_inter.variable} ${_plexMono.variable}`}>
       <body suppressHydrationWarning className="font-sans antialiased">
         <LanguageProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            <AppShell>{children}</AppShell>
+          </AuthProvider>
         </LanguageProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

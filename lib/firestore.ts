@@ -254,6 +254,14 @@ export async function getApprovedListings(): Promise<ListingDoc[]> {
   return snap.docs.map((d) => ({ ...(d.data() as ListingDoc), id: d.id }))
 }
 
+export async function getApprovedListingById(listingId: string): Promise<ListingDoc | null> {
+  const snap = await getDoc(doc(db, 'listings', listingId))
+  if (!snap.exists()) return null
+  const data = snap.data() as ListingDoc
+  if (data.status !== 'approved') return null
+  return { ...data, id: snap.id }
+}
+
 export async function updateListingStatus(
   listingId: string,
   status: ListingStatus,

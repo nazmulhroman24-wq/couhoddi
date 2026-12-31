@@ -216,7 +216,16 @@ export const COPY = {
       reasonPostListing: 'নতুন জমির লিস্টিং জমা দিতে প্রথমে সাইন ইন করুন।',
       adminOnlyTitle: 'শুধুমাত্র অ্যাডমিনের জন্য',
       adminOnlyDesc: 'এই পেজে প্রবেশের অনুমতি আপনার অ্যাকাউন্টে নেই।',
+      signInToSellTitle: 'জমি লিস্টিং করতে সাইন ইন করুন',
+      signInToSellDesc: 'নতুন জমির তথ্য ও নথি জমা দিতে প্রথমে আপনার গুগল অ্যাকাউন্ট দিয়ে সাইন ইন করুন।',
       backToListings: 'লিস্টিংয়ে ফিরে যান',
+      checkingAccess: 'অ্যাক্সেস যাচাই হচ্ছে…',
+    },
+    notFound: {
+      code: '৪০৪',
+      title: 'পেজটি পাওয়া যায়নি',
+      desc: 'আপনি যে লিংকটি খুঁজছেন সেটি পাওয়া যায়নি, সরিয়ে নেওয়া হয়েছে, অথবা লিস্টিংটি এখনো অনুমোদিত হয়নি।',
+      homeBtn: 'হোমপেজে ফিরে যান',
     },
     listings: {
       eyebrow: 'খতিয়ান ও দাগ নথি প্রাথমিক যাচাইয়ের পর প্রতিটি লিস্টিং প্রকাশিত হয়',
@@ -675,7 +684,16 @@ export const COPY = {
       reasonPostListing: 'Sign in to submit a new land listing.',
       adminOnlyTitle: 'Admins only',
       adminOnlyDesc: 'Your account does not have permission to view this page.',
+      signInToSellTitle: 'Sign in to list your land',
+      signInToSellDesc: 'Please sign in with your Google account before submitting land details and documents.',
       backToListings: 'Back to listings',
+      checkingAccess: 'Checking access…',
+    },
+    notFound: {
+      code: '404',
+      title: 'Page not found',
+      desc: 'The link you opened does not exist, was moved, or refers to a listing that has not been approved yet.',
+      homeBtn: 'Back to home',
     },
     listings: {
       eyebrow: 'Every listing checked against Khatian & Dag records',
