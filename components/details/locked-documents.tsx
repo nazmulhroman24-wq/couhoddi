@@ -28,13 +28,6 @@ import { PaymentModal } from '@/components/details/payment-modal'
 
 export type UnlockTier = 'basic' | 'full'
 
-/** Private land identifiers revealed only after payment (same as ownerPhone). */
-export type UnlockInfo = {
-  ownerPhone: string
-  dagNo: string
-  khatianNo: string
-}
-
 type UnlockedData = Extract<SignedDocumentsResult, { ok: true }>
 
 const PLAN_AMOUNT: Record<UnlockTier, PaymentAmount> = { basic: 300, full: 500 }
@@ -47,7 +40,7 @@ export function LockedDocuments({
   onTierChange,
 }: {
   property: Property
-  onTierChange?: (tier: UnlockTier | undefined, info?: UnlockInfo) => void
+  onTierChange?: (tier: UnlockTier | undefined, ownerPhone?: string) => void
 }) {
   const { user, isAuthenticated, getIdToken, openAuthModal } = useAuth()
   const { t } = useLanguage()
@@ -154,11 +147,7 @@ export function LockedDocuments({
         if (cancelled) return
         if (res.ok) {
           setUnlocked(res)
-          onTierChangeRef.current?.(res.tier, {
-            ownerPhone: res.ownerPhone,
-            dagNo: res.dagNo,
-            khatianNo: res.khatianNo,
-          })
+          onTierChangeRef.current?.(res.tier, res.ownerPhone)
         } else {
           setUnlockError(true)
         }
@@ -289,6 +278,23 @@ export function LockedDocuments({
               )}
             </div>
           </div>
+
+          {(unlocked.dagNo || unlocked.khatianNo) && (
+            <dl className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-xl border border-primary/20 bg-card px-3.5 py-2.5">
+                <dt className="text-[11px] text-muted-foreground">{t.details.dagNo}</dt>
+                <dd className="mt-0.5 font-mono text-sm font-bold text-foreground">
+                  {unlocked.dagNo || '—'}
+                </dd>
+              </div>
+              <div className="rounded-xl border border-primary/20 bg-card px-3.5 py-2.5">
+                <dt className="text-[11px] text-muted-foreground">{t.details.khatianNo}</dt>
+                <dd className="mt-0.5 font-mono text-sm font-bold text-foreground">
+                  {unlocked.khatianNo || '—'}
+                </dd>
+              </div>
+            </dl>
+          )}
 
           {unlocked.documents.length > 0 ? (
             <ul className="flex flex-col gap-2">
