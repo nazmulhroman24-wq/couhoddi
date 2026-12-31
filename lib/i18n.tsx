@@ -9,6 +9,13 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import {
+  DIVISION_LABELS_BN,
+  DISTRICT_LABELS_BN,
+  UPAZILA_LABELS_BN,
+} from '@/lib/bd-locations'
+
+export { DIVISION_LABELS_BN, DISTRICT_LABELS_BN, UPAZILA_LABELS_BN }
 
 export type Lang = 'bn' | 'en'
 
@@ -74,41 +81,8 @@ export function formatDateLoc(dateStr: string, lang: Lang): string {
   }).format(date)
 }
 
-export const DIVISION_LABELS_BN: Record<string, string> = {
-  Dhaka: 'ঢাকা বিভাগ',
-  Sylhet: 'সিলেট বিভাগ',
-  Chattogram: 'চট্টগ্রাম বিভাগ',
-}
-
 export function getDivisionLabel(division: string, lang: Lang) {
   return lang === 'bn' ? (DIVISION_LABELS_BN[division] ?? division) : division
-}
-
-export const DISTRICT_LABELS_BN: Record<string, string> = {
-  Dhaka: 'ঢাকা',
-  Gazipur: 'গাজীপুর',
-  Sylhet: 'সিলেট',
-  Chattogram: 'চট্টগ্রাম',
-  Narayanganj: 'নারায়ণগঞ্জ',
-}
-
-export const UPAZILA_LABELS_BN: Record<string, string> = {
-  Savar: 'সাভার',
-  Keraniganj: 'কেরানীগঞ্জ',
-  Dhamrai: 'ধামরাই',
-  Nawabganj: 'নবাবগঞ্জ',
-  Kaliakair: 'কালিয়াকৈর',
-  Sreepur: 'শ্রীপুর',
-  Kapasia: 'কাপাসিয়া',
-  Jaintiapur: 'জৈন্তাপুর',
-  Golapganj: 'গোলাপগঞ্জ',
-  Companiganj: 'কোম্পানীগঞ্জ',
-  Sitakunda: 'সীতাকুণ্ড',
-  Patiya: 'পটিয়া',
-  Hathazari: 'হাটহাজারী',
-  Rupganj: 'রূপগঞ্জ',
-  Sonargaon: 'সোনারগাঁও',
-  Araihazar: 'আড়াইহাজার',
 }
 
 export const PRICE_RANGE_LABELS_BN: Record<string, string> = {
@@ -476,8 +450,11 @@ export const COPY = {
       descriptionPlaceholder: 'জমির বৈশিষ্ট্য, রাস্তা, সীমানা ইত্যাদি সংক্ষেপে লিখুন',
       step2Title: 'জমির অবস্থান',
       step2Desc: 'জেলা, উপজেলা ও মৌজাসহ সঠিক ঠিকানা দিন। গুগল ম্যাপ লোকেশন ঐচ্ছিক।',
+      divisionLabel: 'বিভাগ',
+      divisionPlaceholder: 'বিভাগ নির্বাচন করুন',
       districtLabel: 'জেলা',
       districtPlaceholder: 'জেলা নির্বাচন করুন',
+      districtSelectFirst: 'আগে বিভাগ বেছে নিন',
       upazilaLabel: 'উপজেলা',
       upazilaPlaceholder: 'উপজেলা নির্বাচন করুন',
       upazilaSelectFirst: 'আগে জেলা বেছে নিন',
@@ -943,8 +920,11 @@ export const COPY = {
       descriptionPlaceholder: 'Briefly describe the land, road access, boundaries, etc.',
       step2Title: 'Location',
       step2Desc: 'Where the land is recorded, down to the Mouza. Google Maps pin is optional.',
+      divisionLabel: 'Division',
+      divisionPlaceholder: 'Select division',
       districtLabel: 'District',
       districtPlaceholder: 'Select district',
+      districtSelectFirst: 'Select division first',
       upazilaLabel: 'Upazila',
       upazilaPlaceholder: 'Select upazila',
       upazilaSelectFirst: 'Select district first',

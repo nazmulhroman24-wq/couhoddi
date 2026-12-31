@@ -20,10 +20,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DISTRICTS } from '@/lib/data'
+import { DISTRICTS, DIVISIONS } from '@/lib/data'
 import {
   POSSESSION_CODES,
   getDistrictLabel,
+  getDivisionLabel,
   getPossessionLabel,
   getUpazilaLabel,
   toBanglaDigits,
@@ -98,6 +99,7 @@ export function AddListingView({ onSubmitted }: { onSubmitted?: () => void }) {
   const [size, setSize] = useState('')
   const [unit, setUnit] = useState<SizeUnit>('shatak')
   const [possession, setPossession] = useState('')
+  const [division, setDivision] = useState('')
   const [district, setDistrict] = useState('')
   const [upazila, setUpazila] = useState('')
   const [mouza, setMouza] = useState('')
@@ -137,6 +139,7 @@ export function AddListingView({ onSubmitted }: { onSubmitted?: () => void }) {
     setSize('')
     setUnit('shatak')
     setPossession('')
+    setDivision('')
     setDistrict('')
     setUpazila('')
     setMouza('')
@@ -559,21 +562,52 @@ export function AddListingView({ onSubmitted }: { onSubmitted?: () => void }) {
 
           {/* Step 2: Location & Land Records */}
           <div className={step === 2 ? 'flex flex-col gap-5' : 'hidden'}>
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-5 sm:grid-cols-3">
+              <Field id="s-division" label={t.seller.divisionLabel} required>
+                <Select
+                  items={Object.keys(DIVISIONS).map((div) => ({
+                    label: getDivisionLabel(div, lang),
+                    value: div,
+                  }))}
+                  value={division}
+                  onValueChange={(v) => {
+                    setDivision((v as string) ?? '')
+                    setDistrict('')
+                    setUpazila('')
+                  }}
+                >
+                  <SelectTrigger id="s-division" className="h-10 w-full rounded-lg">
+                    <SelectValue placeholder={t.seller.divisionPlaceholder} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.keys(DIVISIONS).map((div) => (
+                      <SelectItem key={div} value={div}>
+                        {getDivisionLabel(div, lang)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
               <Field id="s-district" label={t.seller.districtLabel} required>
                 <Select
-                  items={Object.keys(DISTRICTS).map((d) => ({ label: getDistrictLabel(d, lang), value: d }))}
+                  items={(DIVISIONS[division] ?? []).map((d) => ({
+                    label: getDistrictLabel(d, lang),
+                    value: d,
+                  }))}
                   value={district}
                   onValueChange={(v) => {
                     setDistrict((v as string) ?? '')
                     setUpazila('')
                   }}
+                  disabled={!division}
                 >
                   <SelectTrigger id="s-district" className="h-10 w-full rounded-lg">
-                    <SelectValue placeholder={t.seller.districtPlaceholder} />
+                    <SelectValue
+                      placeholder={division ? t.seller.districtPlaceholder : t.seller.districtSelectFirst}
+                    />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.keys(DISTRICTS).map((d) => (
+                    {(DIVISIONS[division] ?? []).map((d) => (
                       <SelectItem key={d} value={d}>
                         {getDistrictLabel(d, lang)}
                       </SelectItem>

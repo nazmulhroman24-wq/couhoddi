@@ -16,28 +16,7 @@ export type Property = {
   createdAt?: string
 }
 
-export const DISTRICTS: Record<string, string[]> = {
-  Dhaka: ['Savar', 'Keraniganj', 'Dhamrai', 'Nawabganj'],
-  Gazipur: ['Kaliakair', 'Sreepur', 'Kapasia'],
-  Sylhet: ['Jaintiapur', 'Golapganj', 'Companiganj'],
-  Chattogram: ['Sitakunda', 'Patiya', 'Hathazari'],
-  Narayanganj: ['Rupganj', 'Sonargaon', 'Araihazar'],
-}
-
-/** Divisions supported by the platform, mapped to their districts. */
-export const DIVISIONS: Record<string, string[]> = {
-  Dhaka: ['Dhaka', 'Gazipur', 'Narayanganj'],
-  Sylhet: ['Sylhet'],
-  Chattogram: ['Chattogram'],
-}
-
-/** Returns the division a district belongs to, or '' when unknown. */
-export function getDivisionForDistrict(district: string): string {
-  for (const [division, districts] of Object.entries(DIVISIONS)) {
-    if (districts.includes(district)) return division
-  }
-  return ''
-}
+export { DIVISIONS, DISTRICTS, getDivisionForDistrict } from '@/lib/bd-locations'
 
 export const PRICE_RANGES = [
   { label: 'Under 10 Lakh', value: '0-1000000' },
