@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getApprovedListingByIdServer } from '@/lib/listings-server'
 import { siteUrl } from '@/lib/site'
-import { formatBDTLoc, formatSizeLoc, getDistrictLabel, getUpazilaLabel } from '@/lib/i18n'
+import { formatBDTLoc, formatSizeLoc, getDistrictLabel, getUpazilaLabel } from '@/lib/locale'
 import { ListingDetailsClient } from '@/components/pages/listing-details-client'
 
 export const dynamic = 'force-dynamic'
