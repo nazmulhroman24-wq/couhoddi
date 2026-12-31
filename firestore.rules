@@ -22,7 +22,7 @@ service cloud.firestore {
 
     // Fields that must NEVER live on the public listing document.
     function hasPrivateFields(data) {
-      return data.keys().hasAny(['ownerPhone', 'ownerNid', 'docPaths']);
+      return data.keys().hasAny(['ownerPhone', 'ownerNid', 'docPaths', 'dagNo', 'khatianNo']);
     }
 
     // users/{uid}
@@ -73,7 +73,7 @@ service cloud.firestore {
         allow create, update: if isSignedIn()
           && listingDoc(listingId).submittedBy == request.auth.uid
           && listingDoc(listingId).status == 'pending'
-          && request.resource.data.keys().hasOnly(['ownerPhone', 'ownerNid', 'docPaths']);
+          && request.resource.data.keys().hasOnly(['ownerPhone', 'ownerNid', 'docPaths', 'dagNo', 'khatianNo']);
 
         allow delete: if isAdmin();
       }

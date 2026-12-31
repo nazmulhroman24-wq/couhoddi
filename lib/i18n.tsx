@@ -309,6 +309,7 @@ export const COPY = {
       askingPrice: 'চাহিদাকৃত মূল্য',
       dagNo: 'দাগ নং',
       khatianNo: 'খতিয়ান নং',
+      lockedValue: 'পেমেন্টের পর আনলক',
       unlockBtn: 'কাগজপত্র আনলক করুন',
       quickContact: {
         title: 'দ্রুত যোগাযোগ',
@@ -761,6 +762,7 @@ export const COPY = {
       askingPrice: 'Asking price',
       dagNo: 'Dag no.',
       khatianNo: 'Khatian no.',
+      lockedValue: 'Unlock after payment',
       unlockBtn: 'Unlock documents',
       quickContact: {
         title: 'Quick contact',

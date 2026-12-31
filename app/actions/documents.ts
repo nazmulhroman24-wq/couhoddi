@@ -29,6 +29,8 @@ type PrivateInfo = {
   ownerPhone: string
   ownerNid: string
   docPaths: string[]
+  dagNo: string
+  khatianNo: string
 }
 
 /**
@@ -53,6 +55,8 @@ async function readPrivateInfo(
     ownerPhone: priv.ownerPhone ?? listing.ownerPhone ?? '',
     ownerNid: priv.ownerNid ?? listing.ownerNid ?? '',
     docPaths: Array.isArray(priv.docPaths) ? priv.docPaths : legacyPaths,
+    dagNo: priv.dagNo ?? listing.dagNo ?? '',
+    khatianNo: priv.khatianNo ?? listing.khatianNo ?? '',
   }
 }
 
@@ -163,6 +167,8 @@ export async function getSignedDocumentUrls(input: {
       amount: totalPaid,
       ownerPhone: privateInfo.ownerPhone,
       ownerName: listing.ownerName,
+      dagNo: privateInfo.dagNo,
+      khatianNo: privateInfo.khatianNo,
       expiresInSeconds: SIGNED_URL_TTL_SECONDS,
       documents,
     }

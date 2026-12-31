@@ -40,7 +40,12 @@ let alreadyClean = 0
 
 for (const docSnap of snap.docs) {
   const data = docSnap.data()
-  const hasLegacy = 'ownerPhone' in data || 'ownerNid' in data || 'docPaths' in data
+  const hasLegacy =
+    'ownerPhone' in data ||
+    'ownerNid' in data ||
+    'docPaths' in data ||
+    'dagNo' in data ||
+    'khatianNo' in data
   if (!hasLegacy) {
     alreadyClean++
     continue
@@ -57,12 +62,16 @@ for (const docSnap of snap.docs) {
     : Array.isArray(data.docPaths)
       ? data.docPaths
       : []
+  const dagNo = existing.dagNo ?? data.dagNo ?? ''
+  const khatianNo = existing.khatianNo ?? data.khatianNo ?? ''
 
-  await privateRef.set({ ownerPhone, ownerNid, docPaths }, { merge: true })
+  await privateRef.set({ ownerPhone, ownerNid, docPaths, dagNo, khatianNo }, { merge: true })
   await docSnap.ref.update({
     ownerPhone: FieldValue.delete(),
     ownerNid: FieldValue.delete(),
     docPaths: FieldValue.delete(),
+    dagNo: FieldValue.delete(),
+    khatianNo: FieldValue.delete(),
     docCount: docPaths.length,
   })
 

@@ -11,8 +11,6 @@ export type Property = {
   landType: string
   images: string[]
   verified: boolean
-  dag: string
-  khatian: string
   mapsLink?: string
   description?: string
   createdAt?: string

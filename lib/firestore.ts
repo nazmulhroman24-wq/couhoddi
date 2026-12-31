@@ -197,8 +197,6 @@ export async function createListing(input: CreateListingInput): Promise<string> 
     upazila: input.upazila,
     mouza: input.mouza,
     mapsLink: input.mapsLink ?? '',
-    dagNo: input.dagNo,
-    khatianNo: input.khatianNo,
     description: input.description ?? '',
     images: input.images,
     docCount: input.docPaths.length,
@@ -209,12 +207,15 @@ export async function createListing(input: CreateListingInput): Promise<string> 
     reviewedBy: null,
   })
 
-  // 2. Private document (owner-only while pending): contact details + protected PDF IDs.
+  // 2. Private document (owner-only while pending): contact details, dag/khatian
+  // numbers (revealed only after payment) and protected PDF IDs.
   // Written in a separate call so security rules can verify the parent listing exists.
   await setDoc(doc(db, 'listings', id, 'private', 'info'), {
     ownerPhone: input.ownerPhone,
     ownerNid: input.ownerNid ?? '',
     docPaths: input.docPaths,
+    dagNo: input.dagNo,
+    khatianNo: input.khatianNo,
   })
 
   return id

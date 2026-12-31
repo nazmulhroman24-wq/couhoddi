@@ -28,6 +28,13 @@ import { PaymentModal } from '@/components/details/payment-modal'
 
 export type UnlockTier = 'basic' | 'full'
 
+/** Private land identifiers revealed only after payment (same as ownerPhone). */
+export type UnlockInfo = {
+  ownerPhone: string
+  dagNo: string
+  khatianNo: string
+}
+
 type UnlockedData = Extract<SignedDocumentsResult, { ok: true }>
 
 const PLAN_AMOUNT: Record<UnlockTier, PaymentAmount> = { basic: 300, full: 500 }
@@ -40,7 +47,7 @@ export function LockedDocuments({
   onTierChange,
 }: {
   property: Property
-  onTierChange?: (tier: UnlockTier | undefined, ownerPhone?: string) => void
+  onTierChange?: (tier: UnlockTier | undefined, info?: UnlockInfo) => void
 }) {
   const { user, isAuthenticated, getIdToken, openAuthModal } = useAuth()
   const { t } = useLanguage()
@@ -147,7 +154,11 @@ export function LockedDocuments({
         if (cancelled) return
         if (res.ok) {
           setUnlocked(res)
-          onTierChangeRef.current?.(res.tier, res.ownerPhone)
+          onTierChangeRef.current?.(res.tier, {
+            ownerPhone: res.ownerPhone,
+            dagNo: res.dagNo,
+            khatianNo: res.khatianNo,
+          })
         } else {
           setUnlockError(true)
         }
@@ -287,7 +298,7 @@ export function LockedDocuments({
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-semibold text-foreground">{doc.name}</p>
                     <p className="font-mono text-[11px] text-muted-foreground">
-                      {t.locked.pdfMeta(property.dag)}
+                      {t.locked.pdfMeta(unlocked.dagNo || '—')}
                     </p>
                   </div>
                   <Button

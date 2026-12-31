@@ -51,8 +51,8 @@ pnpm dev
 
 ## ডেটা মডেল (গোপনীয়তা)
 
-- `listings/{listingId}` — **পাবলিক ডকুমেন্ট** (approved হলে যে কেউ পড়তে পারে): ছবি, দাম, মৌজা, দাগ/খতিয়ান নম্বর ইত্যাদি। এখানে `ownerPhone`, `ownerNid`, `docPaths` কখনো রাখা হয় না (রুলসে ব্লক করা আছে)।
-- `listings/{listingId}/private/info` — শুধু মালিক (pending অবস্থায়) ও অ্যাডমিন পড়তে পারে: `ownerPhone`, `ownerNid`, `docPaths` (Cloudinary private PDF-এর public ID)।
+- `listings/{listingId}` — **পাবলিক ডকুমেন্ট** (approved হলে যে কেউ পড়তে পারে): ছবি, দাম, মৌজা ইত্যাদি। এখানে `ownerPhone`, `ownerNid`, `docPaths`, `dagNo`, `khatianNo` কখনো রাখা হয় না (রুলসে ব্লক করা আছে)।
+- `listings/{listingId}/private/info` — শুধু মালিক (pending অবস্থায়) ও অ্যাডমিন পড়তে পারে: `ownerPhone`, `ownerNid`, `docPaths` (Cloudinary private PDF-এর public ID), `dagNo`, `khatianNo`। দাগ ও খতিয়ান নম্বর শুধু পেমেন্টের পর সার্ভার অ্যাকশনের মাধ্যমে ক্রেতাকে দেখানো হয়।
 - `payments/{paymentId}` — ক্লায়েন্ট সরাসরি লিখতে পারে না; শুধু সার্ভার অ্যাকশন (`app/actions/payments.ts`) Admin SDK দিয়ে লেখে। নতুন পেমেন্ট সরাসরি `verified` হিসেবে লেখা হয় (তাৎক্ষণিক আনলক), অ্যাডমিন শুধু তালিকা দেখতে পারে।
 
 ## পেমেন্ট ফ্লো (স্যান্ডবক্স / ম্যানুয়াল)

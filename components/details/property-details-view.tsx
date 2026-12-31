@@ -32,16 +32,23 @@ import {
   useLanguage,
 } from '@/lib/i18n'
 import { ImageGallery } from '@/components/details/image-gallery'
-import { LockedDocuments, type UnlockTier } from '@/components/details/locked-documents'
+import {
+  LockedDocuments,
+  type UnlockInfo,
+  type UnlockTier,
+} from '@/components/details/locked-documents'
 
 export function PropertyDetailsView({ property, onBack }: { property: Property; onBack: () => void }) {
   const { isAuthenticated, openAuthModal } = useAuth()
   const { lang, t } = useLanguage()
   const [unlockedMap, setUnlockedMap] = useState<
-    Record<string, { tier: UnlockTier; ownerPhone?: string } | undefined>
+    Record<string, { tier: UnlockTier; info?: UnlockInfo } | undefined>
   >({})
   const unlockedInfo = unlockedMap[property.id]
-  const visiblePhone = unlockedInfo?.ownerPhone?.trim() ?? ''
+  const visiblePhone = unlockedInfo?.info?.ownerPhone?.trim() ?? ''
+  const visibleDag = unlockedInfo?.info?.dagNo?.trim() ?? ''
+  const visibleKhatian = unlockedInfo?.info?.khatianNo?.trim() ?? ''
+  const landIdsUnlocked = Boolean(unlockedInfo)
 
   const title = property.title
   const mouza = property.mouza
@@ -209,11 +216,27 @@ export function PropertyDetailsView({ property, onBack }: { property: Property; 
             <dl className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-border/80 bg-card px-4 py-3">
                 <dt className="text-xs text-muted-foreground">{t.details.dagNo}</dt>
-                <dd className="mt-0.5 font-mono text-base font-bold text-foreground">{property.dag}</dd>
+                {landIdsUnlocked && visibleDag ? (
+                  <dd className="mt-0.5 font-mono text-base font-bold text-foreground">{visibleDag}</dd>
+                ) : (
+                  <dd className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                    <Lock className="size-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+                    {t.details.lockedValue}
+                  </dd>
+                )}
               </div>
               <div className="rounded-xl border border-border/80 bg-card px-4 py-3">
                 <dt className="text-xs text-muted-foreground">{t.details.khatianNo}</dt>
-                <dd className="mt-0.5 font-mono text-base font-bold text-foreground">{property.khatian}</dd>
+                {landIdsUnlocked && visibleKhatian ? (
+                  <dd className="mt-0.5 font-mono text-base font-bold text-foreground">
+                    {visibleKhatian}
+                  </dd>
+                ) : (
+                  <dd className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+                    <Lock className="size-3.5 shrink-0 text-amber-600" aria-hidden="true" />
+                    {t.details.lockedValue}
+                  </dd>
+                )}
               </div>
             </dl>
             <Button
@@ -231,13 +254,13 @@ export function PropertyDetailsView({ property, onBack }: { property: Property; 
           <LockedDocuments
             key={property.id}
             property={property}
-            onTierChange={(tier, ownerPhone) =>
+            onTierChange={(tier, info) =>
               setUnlockedMap((prev) => {
                 if (!tier) {
                   if (!prev[property.id]) return prev
                   return { ...prev, [property.id]: undefined }
                 }
-                return { ...prev, [property.id]: { tier, ownerPhone } }
+                return { ...prev, [property.id]: { tier, info } }
               })
             }
           />

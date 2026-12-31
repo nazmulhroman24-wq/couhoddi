@@ -33,8 +33,6 @@ export function listingToProperty(listing: ListingDoc): Property {
     landType: listing.landType ?? '',
     images: Array.isArray(listing.images) ? listing.images : [],
     verified: listing.status === 'approved',
-    dag: listing.dagNo,
-    khatian: listing.khatianNo,
     mapsLink: listing.mapsLink,
     description: listing.description,
     createdAt: timestampToIso(listing.createdAt),

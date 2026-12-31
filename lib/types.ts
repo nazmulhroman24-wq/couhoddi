@@ -38,7 +38,7 @@ export type UserDoc = {
 /**
  * Firestore path: listings/{listingId} (e.g. CH-10247)
  * PUBLIC document — readable by anyone once `status == 'approved'`.
- * NEVER store ownerPhone, ownerNid or docPaths here; those live in
+ * NEVER store ownerPhone, ownerNid, docPaths, dagNo or khatianNo here; those live in
  * `listings/{listingId}/private/info`.
  */
 export type ListingDoc = {
@@ -54,8 +54,10 @@ export type ListingDoc = {
   upazila: string
   mouza: string
   mapsLink?: string
-  dagNo: string
-  khatianNo: string
+  /** @deprecated legacy field kept only for reading old documents; never written anymore. */
+  dagNo?: string
+  /** @deprecated legacy field kept only for reading old documents; never written anymore. */
+  khatianNo?: string
   description?: string
   images: string[]
   /** Public count of attached PDFs (the files themselves stay private). */
@@ -83,6 +85,8 @@ export type ListingPrivateDoc = {
   ownerPhone: string
   ownerNid: string
   docPaths: string[]
+  dagNo: string
+  khatianNo: string
 }
 
 /**
@@ -120,6 +124,9 @@ export type SignedDocumentsResult =
       amount: number
       ownerPhone: string
       ownerName: string
+      /** Revealed only after payment, same as the owner's phone number. */
+      dagNo: string
+      khatianNo: string
       expiresInSeconds: number
       documents: SignedDocumentItem[]
     }
@@ -162,6 +169,8 @@ export type AdminListingRow = ListingDoc & {
   ownerNid: string
   docPaths: string[]
   docCount: number
+  dagNo: string
+  khatianNo: string
 }
 
 export type AdminListingsResult =

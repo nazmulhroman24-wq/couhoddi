@@ -68,6 +68,8 @@ export async function getAdminListings(input: { idToken: string }): Promise<Admi
         reviewedAt: timestampToIso(data.reviewedAt) ?? null,
         ownerPhone: priv?.ownerPhone ?? data.ownerPhone ?? '',
         ownerNid: priv?.ownerNid ?? data.ownerNid ?? '',
+        dagNo: priv?.dagNo ?? data.dagNo ?? '',
+        khatianNo: priv?.khatianNo ?? data.khatianNo ?? '',
         docPaths,
         docCount,
       }
