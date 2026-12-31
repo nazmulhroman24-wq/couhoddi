@@ -74,6 +74,16 @@ export function formatDateLoc(dateStr: string, lang: Lang): string {
   }).format(date)
 }
 
+export const DIVISION_LABELS_BN: Record<string, string> = {
+  Dhaka: 'ঢাকা বিভাগ',
+  Sylhet: 'সিলেট বিভাগ',
+  Chattogram: 'চট্টগ্রাম বিভাগ',
+}
+
+export function getDivisionLabel(division: string, lang: Lang) {
+  return lang === 'bn' ? (DIVISION_LABELS_BN[division] ?? division) : division
+}
+
 export const DISTRICT_LABELS_BN: Record<string, string> = {
   Dhaka: 'ঢাকা',
   Gazipur: 'গাজীপুর',
@@ -242,7 +252,7 @@ export const COPY = {
       steps: [
         {
           title: 'জমি খুঁজুন ও বাছাই করুন',
-          desc: 'জেলা, উপজেলা, মৌজা ও বাজেট অনুযায়ী যাচাইকৃত জমির ছবি ও প্রাথমিক তথ্য দেখুন।',
+          desc: 'বিভাগ, জেলা, উপজেলা ও মৌজা অনুযায়ী যাচাইকৃত জমির ছবি ও প্রাথমিক তথ্য দেখুন।',
         },
         {
           title: 'কাগজপত্র আনলক করুন',
@@ -255,15 +265,22 @@ export const COPY = {
       ],
     },
     filters: {
-      searchLabel: 'অনুসন্ধান',
-      searchAria: 'মৌজা, উপজেলা বা কিওয়ার্ড দিয়ে খুঁজুন',
-      searchPlaceholder: 'মৌজা, উপজেলা বা কিওয়ার্ড লিখুন...',
+      searchLabel: 'কিওয়ার্ড অনুসন্ধান',
+      searchAria: 'মৌজা, উপজেলা, জেলা বা কিওয়ার্ড দিয়ে খুঁজুন',
+      searchPlaceholder: 'জমির নাম, মৌজা বা কিওয়ার্ড লিখুন...',
       searchBtn: 'খুঁজুন',
+      division: 'বিভাগ',
+      allDivisions: 'সকল বিভাগ',
       district: 'জেলা',
       allDistricts: 'সকল জেলা',
+      selectDivisionFirst: 'আগে বিভাগ বেছে নিন',
       upazila: 'উপজেলা',
       allUpazilas: 'সকল উপজেলা',
       selectDistrictFirst: 'আগে জেলা বেছে নিন',
+      mouza: 'মৌজা',
+      allMouzas: 'সকল মৌজা',
+      selectUpazilaFirst: 'আগে উপজেলা বেছে নিন',
+      noMouza: 'কোনো মৌজা নেই',
       price: 'মূল্য সীমা (টাকা)',
       anyPrice: 'যেকোনো মূল্য',
       size: 'জমির পরিমাণ',
@@ -694,7 +711,7 @@ export const COPY = {
       steps: [
         {
           title: 'Search & shortlist plots',
-          desc: 'Browse verified listings by District, Upazila, Mouza, and budget with clear photos and key details.',
+          desc: 'Browse verified listings by Division, District, Upazila and Mouza with clear photos and key details.',
         },
         {
           title: 'Unlock official PDFs',
@@ -707,15 +724,22 @@ export const COPY = {
       ],
     },
     filters: {
-      searchLabel: 'Search',
-      searchAria: 'Search by Mouza, Upazila or keyword',
-      searchPlaceholder: 'Search by Mouza, Upazila or keyword...',
+      searchLabel: 'Keyword search',
+      searchAria: 'Search by Mouza, Upazila, District or keyword',
+      searchPlaceholder: 'Search by title, Mouza or keyword...',
       searchBtn: 'Search',
+      division: 'Division',
+      allDivisions: 'All divisions',
       district: 'District',
       allDistricts: 'All districts',
+      selectDivisionFirst: 'Select division first',
       upazila: 'Upazila',
       allUpazilas: 'All upazilas',
       selectDistrictFirst: 'Select district first',
+      mouza: 'Mouza',
+      allMouzas: 'All mouzas',
+      selectUpazilaFirst: 'Select upazila first',
+      noMouza: 'No mouza available',
       price: 'Price range (BDT)',
       anyPrice: 'Any price',
       size: 'Land size',

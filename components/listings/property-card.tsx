@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { BadgeCheck, MapPin, Ruler, ArrowRight, Lock } from 'lucide-react'
+import { BadgeCheck, MapPin, ArrowRight, Lock } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import type { Property } from '@/lib/data'
 import { useAuth } from '@/lib/use-auth'
@@ -50,7 +50,11 @@ export function PropertyCard({
           src={property.images[0] || '/placeholder.svg'}
           alt={`${title} — ${mouza}, ${upazila}`}
           fill
-          sizes={isList ? '(min-width: 640px) 288px, 100vw' : '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw'}
+          sizes={
+            isList
+              ? '(min-width: 640px) 288px, 100vw'
+              : '(min-width: 1280px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw'
+          }
           className="object-cover transition-transform duration-500 group-hover:scale-105"
         />
         {property.verified && (
@@ -59,48 +63,42 @@ export function PropertyCard({
             {t.card.verified}
           </Badge>
         )}
-        <span className="absolute right-3 bottom-3 rounded-md bg-slate-900/80 px-2 py-0.5 font-mono text-[11px] font-medium text-white backdrop-blur-xs">
+        <span className="absolute right-3 bottom-3 rounded-md bg-slate-900/80 px-2 py-0.5 font-mono text-xs font-medium text-white backdrop-blur-xs">
           {property.id}
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <div className={cn('flex flex-1 flex-col gap-3', isList && 'sm:justify-between')}>
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-0.5">
-              <p className="text-2xl font-bold tracking-tight text-foreground">
+      <div className={cn('flex flex-1 flex-col', isList ? 'p-5 sm:p-6' : 'p-4')}>
+        <div className="flex flex-1 flex-col gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className="text-[22px] font-bold leading-tight tracking-tight text-foreground">
                 {formatBDTLoc(property.price, lang)}
               </p>
-              <p className="text-xs font-medium text-muted-foreground">
+              <p className="text-sm font-medium text-muted-foreground">
                 {formatLakhLoc(property.price, lang)}
               </p>
             </div>
-
-            <h3 className="text-pretty text-base font-semibold leading-snug text-foreground transition-colors group-hover:text-primary">
-              {title}
-            </h3>
-
-            <dl className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-              <div className="flex items-start gap-2">
-                <dt>
-                  <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span className="sr-only">{t.card.locationSr}</span>
-                </dt>
-                <dd>
-                  {district}, {upazila} · {t.card.mouzaLabel} {mouza}
-                </dd>
-              </div>
-              <div className="flex items-center gap-2">
-                <dt>
-                  <Ruler className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                  <span className="sr-only">{t.card.sizeSr}</span>
-                </dt>
-                <dd className="font-medium text-foreground/85">
-                  {formatSizeLoc(property.sizeShatak, lang)}
-                </dd>
-              </div>
-            </dl>
+            <span className="mt-0.5 shrink-0 rounded-lg bg-secondary px-2.5 py-1 text-sm font-semibold whitespace-nowrap text-primary">
+              {formatSizeLoc(property.sizeShatak, lang)}
+            </span>
           </div>
+
+          <h3
+            className={cn(
+              'text-pretty font-semibold leading-snug text-foreground transition-colors group-hover:text-primary',
+              isList ? 'text-lg' : 'line-clamp-2 text-base',
+            )}
+          >
+            {title}
+          </h3>
+
+          <p className="flex items-start gap-1.5 text-sm leading-snug text-muted-foreground">
+            <MapPin className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+            <span>
+              {district}, {upazila} · {t.card.mouzaLabel} {mouza}
+            </span>
+          </p>
 
           <button
             type="button"
@@ -108,7 +106,7 @@ export function PropertyCard({
               e.stopPropagation()
               onView()
             }}
-            className="mt-2 flex w-full items-center justify-between border-t border-border/70 pt-3.5 text-sm font-semibold text-primary transition-colors hover:text-primary/80"
+            className="mt-auto flex w-full items-center justify-between border-t border-border/70 pt-3 text-sm font-semibold text-primary transition-colors hover:text-primary/80"
           >
             <span className="flex items-center gap-1.5">
               {!isAuthenticated && (
