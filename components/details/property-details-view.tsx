@@ -118,7 +118,7 @@ export function PropertyDetailsView({ property, onBack }: { property: Property; 
                 {property.id}
               </span>
             </div>
-            <h1 className="text-balance text-2xl font-bold tracking-tight text-foreground md:text-3xl">
+            <h1 className="text-balance text-3xl font-bold tracking-tight text-foreground md:text-4xl">
               {title}
             </h1>
             <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -130,7 +130,7 @@ export function PropertyDetailsView({ property, onBack }: { property: Property; 
           </section>
 
           <section aria-labelledby="facts-heading" className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs">
-            <h2 id="facts-heading" className="border-b border-border/70 px-5 py-4 text-base font-bold">
+            <h2 id="facts-heading" className="border-b border-border/70 px-5 py-4 text-base font-semibold">
               {t.details.factsHeading}
             </h2>
             <dl className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
@@ -145,9 +145,9 @@ export function PropertyDetailsView({ property, onBack }: { property: Property; 
                     <Icon className="size-4" aria-hidden="true" />
                   </span>
                   <div className="flex min-w-0 flex-col gap-0.5">
-                    <dt className="text-xs text-muted-foreground">{label}</dt>
-                    <dd className="font-semibold text-foreground">{value}</dd>
-                    <dd className="text-xs text-muted-foreground">{sub}</dd>
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                    <dd className="font-medium text-foreground">{value}</dd>
+                    <dd className="text-sm text-muted-foreground">{sub}</dd>
                   </div>
                 </div>
               ))}
@@ -156,18 +156,18 @@ export function PropertyDetailsView({ property, onBack }: { property: Property; 
 
           {property.description && (
             <section aria-labelledby="desc-heading" className="rounded-2xl border border-border/80 bg-card p-5 shadow-xs sm:p-6">
-              <h2 id="desc-heading" className="flex items-center gap-2 text-base font-bold">
+              <h2 id="desc-heading" className="flex items-center gap-2 text-base font-semibold">
                 <FileText className="size-4 text-primary" aria-hidden="true" />
                 {t.details.descriptionHeading}
               </h2>
-              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+              <p className="mt-3 whitespace-pre-line text-base leading-relaxed text-muted-foreground">
                 {property.description}
               </p>
             </section>
           )}
 
           <section aria-labelledby="map-heading" className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-xs">
-            <h2 id="map-heading" className="flex items-center gap-2 border-b border-border/70 px-5 py-4 text-base font-bold">
+            <h2 id="map-heading" className="flex items-center gap-2 border-b border-border/70 px-5 py-4 text-base font-semibold">
               <MapPin className="size-4 text-primary" aria-hidden="true" />
               {t.details.mapHeading}
             </h2>
@@ -201,7 +201,7 @@ export function PropertyDetailsView({ property, onBack }: { property: Property; 
 
           <section className="flex flex-col gap-4 rounded-2xl border border-primary/20 bg-gradient-to-br from-emerald-50/75 via-card to-card p-5 shadow-xs sm:p-6">
             <div>
-              <p className="text-xs font-medium text-primary">{t.details.askingPrice}</p>
+              <p className="text-sm font-medium text-primary">{t.details.askingPrice}</p>
               <p className="text-3xl font-bold tracking-tight text-primary md:text-4xl">
                 {formatBDTLoc(property.price, lang)}
               </p>
