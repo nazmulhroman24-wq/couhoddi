@@ -10,7 +10,7 @@ import {
   ShieldCheck,
   Landmark,
   LogOut,
-  AlertTriangle,
+  TriangleAlert,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -73,6 +73,33 @@ export function AppShell({ children }: { children: ReactNode }) {
           },
         ]
       : []),
+  ]
+
+  const footerColumns = [
+    {
+      title: t.footer.columns.platform,
+      links: [
+        { label: t.footer.links.listings, href: '/' },
+        { label: t.footer.links.sell, href: '/sell' },
+        { label: t.footer.links.pricing, href: '/pricing' },
+      ],
+    },
+    {
+      title: t.footer.columns.support,
+      links: [
+        { label: t.footer.links.faq, href: '/faq' },
+        { label: t.footer.links.contact, href: '/contact' },
+        { label: t.footer.links.refund, href: '/refund-policy' },
+      ],
+    },
+    {
+      title: t.footer.columns.legal,
+      links: [
+        { label: t.footer.links.terms, href: '/terms' },
+        { label: t.footer.links.privacy, href: '/privacy' },
+        { label: t.footer.links.disclaimer, href: '/disclaimer' },
+      ],
+    },
   ]
 
   function handleSellClick(e: React.MouseEvent<HTMLElement>) {
@@ -247,16 +274,43 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main className="flex-1">{children}</main>
 
-      <footer className="mt-auto bg-slate-900 text-slate-300">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-xs leading-relaxed md:flex-row md:items-center md:justify-between md:px-6">
-          <p className="text-slate-300">{t.footer.copyright}</p>
-          <p className="flex max-w-xl items-start gap-2 text-slate-400">
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />
-            <span>
-              <strong className="font-semibold text-amber-300">{t.footer.disclaimerLabel}</strong>{' '}
-              {t.footer.disclaimer}
-            </span>
-          </p>
+      <footer className="mt-auto border-t border-slate-800/80 bg-[#0b1220] text-slate-300">
+        <div className="mx-auto max-w-7xl px-4 py-12 md:px-6 md:py-16">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-[1.55fr_1fr_1fr_1fr] lg:gap-8">
+            <div className="col-span-2 max-w-md sm:col-span-3 lg:col-span-1 lg:pr-6">
+              <p className="text-xl font-bold tracking-tight text-white">{t.brand}</p>
+              <p className="mt-3 text-sm leading-7 text-slate-400">{t.footer.description}</p>
+            </div>
+
+            {footerColumns.map((column) => (
+              <nav key={column.title} aria-label={column.title} className="flex flex-col gap-3.5">
+                <p className="text-sm font-semibold text-white">{column.title}</p>
+                <ul className="flex flex-col gap-3">
+                  {column.links.map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className="text-sm text-slate-400 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
+
+          <div className="mt-10 flex flex-col gap-4 border-t border-slate-800 pt-6 lg:mt-12 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
+            <p className="shrink-0 text-sm text-slate-400">{t.footer.copyright}</p>
+            <div className="flex max-w-2xl items-start gap-2.5 rounded-xl border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-xs leading-relaxed text-amber-100/90 sm:text-sm">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-400" aria-hidden="true" />
+              <p>
+                <strong className="font-semibold text-amber-300">{t.footer.disclaimerLabel}</strong>{' '}
+                {t.footer.disclaimer}
+              </p>
+            </div>
+          </div>
         </div>
       </footer>
 

@@ -52,10 +52,33 @@ export const COPY = {
       switchLangAria: 'ভাষা পরিবর্তন করুন',
     },
     footer: {
-      copyright: '© ২০২৬ চৌহদ্দি (Couhoddi)। ক্রেতা ও বিক্রেতার মধ্যে কাগজপত্রসহ যোগাযোগের প্ল্যাটফর্ম।',
-      disclaimerLabel: 'দায়বদ্ধতা:',
+      description:
+        'জমির কাগজপত্রের বিশ্বস্ত প্ল্যাটফর্ম। আমরা সরাসরি জমি বিক্রি করি না — শুধু যাচাইকৃত নথি ও যোগাযোগের মাধ্যমে নিশ্চিত করি।',
+      columns: {
+        platform: 'প্ল্যাটফর্ম',
+        support: 'সহায়তা',
+        legal: 'আইনি',
+      },
+      links: {
+        listings: 'লিস্টিং',
+        sell: 'জমি বিক্রি করুন',
+        pricing: 'মূল্য তালিকা',
+        faq: 'প্রশ্নোত্তর',
+        contact: 'যোগাযোগ',
+        refund: 'রিফান্ড নীতি',
+        terms: 'শর্তাবলী',
+        privacy: 'প্রাইভেসি পলিসি',
+        disclaimer: 'ডিসক্লেইমার',
+      },
+      copyright: '© ২০২৬ চৌহদ্দি (Couhoddi)। সর্বস্বত্ব সংরক্ষিত।',
+      disclaimerLabel: 'সতর্কতা:',
       disclaimer:
-        'প্রতিটি নথি প্রকাশের আগে অভ্যন্তরীণ কর্তৃপক্ষ প্রাথমিক যাচাই করে। চূড়ান্ত বৈধতা উকিল/সরকারি অফিসে নিশ্চিত করুন।',
+        'প্রতিটি নথি প্রশাসনিকভাবে যাচাই করা হলেও চূড়ান্ত যাচাই ও আইনি পরামর্শ আপনার নিজ দায়িত্বে করুন।',
+    },
+    infoPage: {
+      supportEmailLabel: 'সহায়তা ইমেইল',
+      supportEmailPending: 'অফিসিয়াল সহায়তা ইমেইল শীঘ্রই এখানে যুক্ত করা হবে।',
+      contactCta: 'ইমেইল পাঠান',
     },
     auth: {
       titleMethod: 'চৌহদ্দিতে সাইন ইন করুন',
@@ -523,10 +546,33 @@ export const COPY = {
       switchLangAria: 'Switch language',
     },
     footer: {
-      copyright: '© 2026 Couhoddi. Connecting buyers and sellers with verified land documents.',
-      disclaimerLabel: 'Disclaimer:',
+      description:
+        'A trusted platform for land documents. We do not sell land directly — we only connect buyers and sellers through verified documents.',
+      columns: {
+        platform: 'Platform',
+        support: 'Support',
+        legal: 'Legal',
+      },
+      links: {
+        listings: 'Listings',
+        sell: 'Sell Land',
+        pricing: 'Pricing',
+        faq: 'FAQ',
+        contact: 'Contact',
+        refund: 'Refund Policy',
+        terms: 'Terms & Conditions',
+        privacy: 'Privacy Policy',
+        disclaimer: 'Disclaimer',
+      },
+      copyright: '© 2026 Couhoddi. All rights reserved.',
+      disclaimerLabel: 'Notice:',
       disclaimer:
-        'All documents are preliminarily reviewed before listing. Please confirm final legal validity with a lawyer or government land office.',
+        'Every document is reviewed before publishing, but final verification and legal advice remain your own responsibility.',
+    },
+    infoPage: {
+      supportEmailLabel: 'Support email',
+      supportEmailPending: 'Our official support email will be added here soon.',
+      contactCta: 'Send email',
     },
     auth: {
       titleMethod: 'Sign in to Couhoddi',
