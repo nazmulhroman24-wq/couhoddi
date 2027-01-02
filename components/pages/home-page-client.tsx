@@ -1,53 +1,70 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import type { Property } from '@/lib/data'
-import { getApprovedListings } from '@/lib/firestore'
-import { listingToProperty } from '@/lib/listing-mapper'
+import type { ListingSort, Property } from '@/lib/data'
 import { useAuth } from '@/lib/use-auth'
 import { useLanguage } from '@/lib/i18n'
 import { ListingsView } from '@/components/listings/listings-view'
+import type { Filters } from '@/components/listings/search-filters'
 
-export function HomePageClient({ initialListings }: { initialListings?: Property[] }) {
+const EMPTY_FILTERS: Filters = { query: '', division: '', district: '', upazila: '', mouza: '' }
+
+export function HomePageClient({
+  listings,
+  filters,
+  sort,
+  page,
+  pageCount,
+  total,
+  mouzaOptions,
+}: {
+  listings: Property[]
+  filters: Filters
+  sort: ListingSort
+  page: number
+  pageCount: number
+  total: number
+  mouzaOptions: string[]
+}) {
   const router = useRouter()
   const { isAuthenticated, openAuthModal } = useAuth()
   const { t } = useLanguage()
-  const hasInitial = Boolean(initialListings && initialListings.length > 0)
-  const [listings, setListings] = useState<Property[]>(initialListings ?? [])
-  const [loading, setLoading] = useState(!hasInitial)
-  const [error, setError] = useState(false)
+  const [isPending, startTransition] = useTransition()
 
-  const loadListings = useCallback(async (showSpinner: boolean) => {
-    if (showSpinner) setLoading(true)
-    setError(false)
-    try {
-      const docs = await getApprovedListings()
-      setListings(docs.map(listingToProperty))
-    } catch (err) {
-      console.error('Failed to load approved listings:', err)
-      if (showSpinner) setError(true)
-    } finally {
-      if (showSpinner) setLoading(false)
-    }
-  }, [])
+  /** Pushes the canonical filter state to the URL; the server re-renders the results. */
+  function navigate(next: { filters?: Filters; sort?: ListingSort; page?: number }) {
+    const f = next.filters ?? filters
+    const s = next.sort ?? sort
+    const p = next.page ?? 1
 
-  useEffect(() => {
-    void loadListings(!hasInitial)
-  }, [hasInitial, loadListings])
+    const params = new URLSearchParams()
+    if (f.query.trim()) params.set('q', f.query.trim())
+    if (f.division) params.set('division', f.division)
+    if (f.district) params.set('district', f.district)
+    if (f.upazila) params.set('upazila', f.upazila)
+    if (f.mouza) params.set('mouza', f.mouza)
+    if (s !== 'newest') params.set('sort', s)
+    if (p > 1) params.set('page', String(p))
+
+    const qs = params.toString()
+    startTransition(() => {
+      router.push(qs ? `/?${qs}` : '/', { scroll: false })
+    })
+  }
 
   function handleViewListing(id: string) {
-    const navigate = () => {
+    const go = () => {
       router.push(`/listings/${encodeURIComponent(id)}`)
     }
     if (!isAuthenticated) {
       openAuthModal({
         reason: t.auth.reasonViewListing,
-        onSuccess: navigate,
+        onSuccess: go,
       })
       return
     }
-    navigate()
+    go()
   }
 
   function handlePostListing() {
@@ -64,11 +81,24 @@ export function HomePageClient({ initialListings }: { initialListings?: Property
   return (
     <ListingsView
       listings={listings}
-      loading={loading}
-      error={error}
-      onRetry={() => void loadListings(true)}
+      loading={isPending}
+      error={false}
+      onRetry={() => startTransition(() => router.refresh())}
       onView={handleViewListing}
       onPostListing={handlePostListing}
+      filters={filters}
+      sort={sort}
+      page={page}
+      pageCount={pageCount}
+      total={total}
+      mouzaOptions={mouzaOptions}
+      onFiltersChange={(next) => navigate({ filters: next, page: 1 })}
+      onSortChange={(next) => navigate({ sort: next, page: 1 })}
+      onPageChange={(next) => {
+        navigate({ page: next })
+        document.getElementById('results-heading')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }}
+      onClearFilters={() => navigate({ filters: EMPTY_FILTERS, sort: 'newest', page: 1 })}
     />
   )
 }

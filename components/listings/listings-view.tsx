@@ -1,25 +1,23 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { LayoutGrid, List, Search, FileLock2, PhoneCall, X } from 'lucide-react'
-import { getDivisionForDistrict } from '@/lib/data'
-import type { Property } from '@/lib/data'
+import { useState } from 'react'
 import {
-  DISTRICT_LABELS_BN,
-  DIVISION_LABELS_BN,
-  UPAZILA_LABELS_BN,
-  toBanglaDigits,
-  useLanguage,
-} from '@/lib/i18n'
+  ChevronLeft,
+  ChevronRight,
+  FileLock2,
+  LayoutGrid,
+  List,
+  PhoneCall,
+  Search,
+  X,
+} from 'lucide-react'
+import type { ListingSort, Property } from '@/lib/data'
+import { toBanglaDigits, useLanguage } from '@/lib/i18n'
 import { SearchFilters, type Filters } from '@/components/listings/search-filters'
 import { PropertyCard } from '@/components/listings/property-card'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
-
-const EMPTY: Filters = { query: '', division: '', district: '', upazila: '', mouza: '' }
-
-type SortKey = 'newest' | 'price-asc' | 'price-desc' | 'size-desc'
 
 export function ListingsView({
   listings,
@@ -28,6 +26,16 @@ export function ListingsView({
   onRetry,
   onView,
   onPostListing,
+  filters,
+  sort,
+  page,
+  pageCount,
+  total,
+  mouzaOptions,
+  onFiltersChange,
+  onSortChange,
+  onPageChange,
+  onClearFilters,
 }: {
   listings: Property[]
   loading: boolean
@@ -35,11 +43,19 @@ export function ListingsView({
   onRetry: () => void
   onView: (id: string) => void
   onPostListing: () => void
+  filters: Filters
+  sort: ListingSort
+  page: number
+  pageCount: number
+  total: number
+  mouzaOptions: string[]
+  onFiltersChange: (filters: Filters) => void
+  onSortChange: (sort: ListingSort) => void
+  onPageChange: (page: number) => void
+  onClearFilters: () => void
 }) {
   const { lang, t } = useLanguage()
-  const [filters, setFilters] = useState<Filters>(EMPTY)
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
-  const [sortBy, setSortBy] = useState<SortKey>('newest')
 
   const hasActiveFilters = Boolean(
     filters.query.trim() ||
@@ -49,40 +65,10 @@ export function ListingsView({
       filters.mouza,
   )
 
-  const results = useMemo(() => {
-    const q = filters.query.trim().toLowerCase()
-    const filtered = listings.filter((p) => {
-      if (filters.division && getDivisionForDistrict(p.district) !== filters.division) return false
-      if (filters.district && p.district !== filters.district) return false
-      if (filters.upazila && p.upazila !== filters.upazila) return false
-      if (filters.mouza && p.mouza.trim() !== filters.mouza) return false
-      if (q) {
-        const division = getDivisionForDistrict(p.district)
-        const haystacks = [
-          p.title,
-          p.mouza,
-          p.upazila,
-          p.district,
-          UPAZILA_LABELS_BN[p.upazila] ?? '',
-          DISTRICT_LABELS_BN[p.district] ?? '',
-          DIVISION_LABELS_BN[division] ?? '',
-        ]
-        if (!haystacks.some((v) => v.toLowerCase().includes(q))) return false
-      }
-      return true
-    })
-
-    if (sortBy === 'price-asc') return [...filtered].sort((a, b) => a.price - b.price)
-    if (sortBy === 'price-desc') return [...filtered].sort((a, b) => b.price - a.price)
-    if (sortBy === 'size-desc') return [...filtered].sort((a, b) => b.sizeShatak - a.sizeShatak)
-    return filtered
-  }, [filters, listings, sortBy])
-
-  const sortItems: { label: string; value: SortKey }[] = [
+  const sortItems: { label: string; value: ListingSort }[] = [
     { label: t.listings.sortNewest, value: 'newest' },
     { label: t.listings.sortPriceAsc, value: 'price-asc' },
     { label: t.listings.sortPriceDesc, value: 'price-desc' },
-    { label: t.listings.sortSizeDesc, value: 'size-desc' },
   ]
 
   const stepIcons = [Search, FileLock2, PhoneCall]
@@ -107,7 +93,7 @@ export function ListingsView({
               {t.listings.subheading}
             </p>
           </div>
-          <SearchFilters value={filters} onChange={setFilters} listings={listings} />
+          <SearchFilters value={filters} onChange={onFiltersChange} mouzaOptions={mouzaOptions} />
         </div>
       </section>
 
@@ -124,12 +110,12 @@ export function ListingsView({
             {!loading && !error && (
               <div className="flex flex-wrap items-center gap-3">
                 <p className="text-base text-muted-foreground" aria-live="polite">
-                  {t.listings.resultsCount(results.length)}
+                  {t.listings.resultsCount(total)}
                 </p>
                 {hasActiveFilters && (
                   <button
                     type="button"
-                    onClick={() => setFilters(EMPTY)}
+                    onClick={onClearFilters}
                     className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-sm font-medium text-primary transition-colors hover:bg-secondary/80"
                   >
                     <X className="size-3.5" aria-hidden="true" />
@@ -144,8 +130,8 @@ export function ListingsView({
             <div className="flex flex-wrap items-center gap-2.5">
               <Select
                 items={sortItems}
-                value={sortBy}
-                onValueChange={(v) => setSortBy((v as SortKey) ?? 'newest')}
+                value={sort}
+                onValueChange={(v) => onSortChange((v as ListingSort) ?? 'newest')}
               >
                 <SelectTrigger
                   aria-label={t.listings.sortLabel}
@@ -200,7 +186,7 @@ export function ListingsView({
           )}
         </div>
 
-        {loading ? (
+        {loading && listings.length === 0 ? (
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-card px-6 py-16 text-center">
             <p className="text-base text-muted-foreground" role="status">
               {t.listings.loading}
@@ -214,32 +200,70 @@ export function ListingsView({
             </Button>
           </div>
         ) : listings.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-card px-6 py-16 text-center">
-            <p className="text-lg font-semibold">{t.listings.emptyAllTitle}</p>
-            <p className="max-w-md text-base text-muted-foreground">{t.listings.emptyAllDesc}</p>
-            <Button onClick={onPostListing}>{t.listings.postFirst}</Button>
-          </div>
-        ) : results.length > 0 ? (
-          <ul
-            className={cn(
-              viewMode === 'grid'
-                ? 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-                : 'flex flex-col gap-4',
-            )}
-          >
-            {results.map((p) => (
-              <li key={p.id}>
-                <PropertyCard property={p} layout={viewMode} onView={() => onView(p.id)} />
-              </li>
-            ))}
-          </ul>
+          hasActiveFilters ? (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-card px-6 py-16 text-center">
+              <p className="text-lg font-semibold">{t.listings.emptyTitle}</p>
+              <Button variant="outline" onClick={onClearFilters}>
+                {t.listings.clearFilters}
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-card px-6 py-16 text-center">
+              <p className="text-lg font-semibold">{t.listings.emptyAllTitle}</p>
+              <p className="max-w-md text-base text-muted-foreground">{t.listings.emptyAllDesc}</p>
+              <Button onClick={onPostListing}>{t.listings.postFirst}</Button>
+            </div>
+          )
         ) : (
-          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed bg-card px-6 py-16 text-center">
-            <p className="text-lg font-semibold">{t.listings.emptyTitle}</p>
-            <Button variant="outline" onClick={() => setFilters(EMPTY)}>
-              {t.listings.clearFilters}
-            </Button>
-          </div>
+          <>
+            <ul
+              aria-busy={loading || undefined}
+              className={cn(
+                'transition-opacity',
+                loading && 'pointer-events-none opacity-50',
+                viewMode === 'grid'
+                  ? 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                  : 'flex flex-col gap-4',
+              )}
+            >
+              {listings.map((p) => (
+                <li key={p.id}>
+                  <PropertyCard property={p} layout={viewMode} onView={() => onView(p.id)} />
+                </li>
+              ))}
+            </ul>
+
+            {pageCount > 1 && (
+              <nav
+                aria-label={t.listings.paginationLabel}
+                className="flex flex-wrap items-center justify-center gap-3 pt-2"
+              >
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-10 rounded-xl px-4 text-sm font-semibold"
+                  disabled={page <= 1 || loading}
+                  onClick={() => onPageChange(page - 1)}
+                >
+                  <ChevronLeft className="size-4" aria-hidden="true" />
+                  {t.listings.pagePrev}
+                </Button>
+                <span className="text-sm font-medium text-muted-foreground" aria-current="page">
+                  {t.listings.pageInfo(page, pageCount)}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-10 rounded-xl px-4 text-sm font-semibold"
+                  disabled={page >= pageCount || loading}
+                  onClick={() => onPageChange(page + 1)}
+                >
+                  {t.listings.pageNext}
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </Button>
+              </nav>
+            )}
+          </>
         )}
       </section>
 

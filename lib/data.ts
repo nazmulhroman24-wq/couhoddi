@@ -16,6 +16,9 @@ export type Property = {
   createdAt?: string
 }
 
+/** Sort options supported by the server-side listing search. */
+export type ListingSort = 'newest' | 'price-asc' | 'price-desc'
+
 export { DIVISIONS, DISTRICTS, getDivisionForDistrict } from '@/lib/bd-locations'
 
 export const PRICE_RANGES = [

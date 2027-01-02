@@ -1,14 +1,12 @@
 'use client'
 
-import { useMemo } from 'react'
-import { Lock, Search } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { DIVISIONS, DISTRICTS, getDivisionForDistrict } from '@/lib/data'
-import type { Property } from '@/lib/data'
-import { useAuth } from '@/lib/use-auth'
+import { DIVISIONS, DISTRICTS } from '@/lib/data'
 import {
   getDistrictLabel,
   getDivisionLabel,
@@ -73,71 +71,70 @@ function FilterSelect({
   )
 }
 
+/**
+ * Search + cascading location filters (Division → District → Upazila → Mouza).
+ * Browsing and filtering work without sign-in; results are fetched server-side
+ * and the filter state lives in the URL.
+ */
 export function SearchFilters({
   value,
   onChange,
-  listings,
+  mouzaOptions,
 }: {
   value: Filters
   onChange: (f: Filters) => void
-  listings: Property[]
+  mouzaOptions: string[]
 }) {
-  const { isAuthenticated, openAuthModal } = useAuth()
   const { lang, t } = useLanguage()
-  const set = (patch: Partial<Filters>) => onChange({ ...value, ...patch })
+  const [queryDraft, setQueryDraft] = useState(value.query)
+
+  // Latest props for the debounce timer without resetting it on every render.
+  const onChangeRef = useRef(onChange)
+  const valueRef = useRef(value)
+  useEffect(() => {
+    onChangeRef.current = onChange
+    valueRef.current = value
+  })
+
+  // Keep the input in sync when the URL changes externally (clear filters, back/forward).
+  useEffect(() => {
+    setQueryDraft(value.query)
+  }, [value.query])
+
+  // Debounced keyword search: commit to the URL once the user pauses typing.
+  useEffect(() => {
+    const draft = queryDraft.trim()
+    if (draft === value.query.trim()) return
+    const timer = window.setTimeout(() => {
+      onChangeRef.current({ ...valueRef.current, query: draft })
+    }, 450)
+    return () => window.clearTimeout(timer)
+  }, [queryDraft, value.query])
+
+  // Include the pending keyword draft so a dropdown change never drops typed text.
+  const set = (patch: Partial<Filters>) =>
+    onChange({ ...value, query: queryDraft.trim(), ...patch })
 
   const districtOptions = useMemo(() => {
-    const districts = value.division
-      ? (DIVISIONS[value.division] ?? [])
-      : Object.keys(DISTRICTS)
+    const districts = value.division ? (DIVISIONS[value.division] ?? []) : Object.keys(DISTRICTS)
     return districts.map((d) => ({ label: getDistrictLabel(d, lang), value: d }))
   }, [value.division, lang])
 
   const upazilas = value.district ? (DISTRICTS[value.district] ?? []) : []
 
-  // Mouzas are derived from real listings, cascading from the selected location.
-  const mouzas = useMemo(() => {
-    if (!value.upazila) return []
-    const names = new Set<string>()
-    for (const p of listings) {
-      if (value.division && getDivisionForDistrict(p.district) !== value.division) continue
-      if (value.district && p.district !== value.district) continue
-      if (p.upazila !== value.upazila) continue
-      if (p.mouza?.trim()) names.add(p.mouza.trim())
-    }
-    return Array.from(names).sort((a, b) => a.localeCompare(b, 'bn'))
-  }, [listings, value.division, value.district, value.upazila])
-
   const mouzaPlaceholder = !value.upazila
     ? t.filters.selectUpazilaFirst
-    : mouzas.length === 0
+    : mouzaOptions.length === 0
       ? t.filters.noMouza
       : t.filters.allMouzas
-
-  function requireAuthForFilter(action?: () => void) {
-    if (!isAuthenticated) {
-      openAuthModal({
-        reason: t.auth.reasonFilterListings,
-        onSuccess: action,
-      })
-      return false
-    }
-    return true
-  }
 
   return (
     <form
       role="search"
       onSubmit={(e) => {
         e.preventDefault()
-        requireAuthForFilter()
-      }}
-      onClickCapture={(e) => {
-        if (!isAuthenticated) {
-          e.preventDefault()
-          e.stopPropagation()
-          openAuthModal({ reason: t.auth.reasonFilterListings })
-        }
+        const q = queryDraft.trim()
+        if (q !== value.query.trim()) onChange({ ...value, query: q })
       }}
       className="flex flex-col gap-4 rounded-3xl border border-border/70 bg-card/95 p-5 shadow-[0_18px_50px_-20px_rgba(6,78,59,0.18)] backdrop-blur-sm md:p-6"
     >
@@ -152,11 +149,8 @@ export function SearchFilters({
           />
           <Input
             id="q"
-            readOnly={!isAuthenticated}
-            value={value.query}
-            onChange={(e) => {
-              if (requireAuthForFilter()) set({ query: e.target.value })
-            }}
+            value={queryDraft}
+            onChange={(e) => setQueryDraft(e.target.value)}
             placeholder={t.filters.searchPlaceholder}
             className="h-12 rounded-xl border-border/80 bg-muted/50 pl-11 text-base focus-visible:bg-card"
           />
@@ -170,9 +164,7 @@ export function SearchFilters({
           placeholder={t.filters.allDivisions}
           value={value.division}
           options={Object.keys(DIVISIONS).map((d) => ({ label: getDivisionLabel(d, lang), value: d }))}
-          onChange={(v) => {
-            if (requireAuthForFilter()) set({ division: v, district: '', upazila: '', mouza: '' })
-          }}
+          onChange={(v) => set({ division: v, district: '', upazila: '', mouza: '' })}
         />
         <FilterSelect
           id="district"
@@ -180,9 +172,7 @@ export function SearchFilters({
           placeholder={t.filters.allDistricts}
           value={value.district}
           options={districtOptions}
-          onChange={(v) => {
-            if (requireAuthForFilter()) set({ district: v, upazila: '', mouza: '' })
-          }}
+          onChange={(v) => set({ district: v, upazila: '', mouza: '' })}
         />
         <FilterSelect
           id="upazila"
@@ -191,37 +181,25 @@ export function SearchFilters({
           value={value.upazila}
           options={upazilas.map((u) => ({ label: getUpazilaLabel(u, lang), value: u }))}
           disabled={!value.district}
-          onChange={(v) => {
-            if (requireAuthForFilter()) set({ upazila: v, mouza: '' })
-          }}
+          onChange={(v) => set({ upazila: v, mouza: '' })}
         />
         <FilterSelect
           id="mouza"
           label={t.filters.mouza}
           placeholder={mouzaPlaceholder}
           value={value.mouza}
-          options={mouzas.map((m) => ({ label: m, value: m }))}
-          disabled={!value.upazila || mouzas.length === 0}
-          onChange={(v) => {
-            if (requireAuthForFilter()) set({ mouza: v })
-          }}
+          options={mouzaOptions.map((m) => ({ label: m, value: m }))}
+          disabled={!value.upazila || mouzaOptions.length === 0}
+          onChange={(v) => set({ mouza: v })}
         />
         <Button
           type="submit"
           size="lg"
           className="col-span-1 h-12 rounded-xl px-8 text-base font-semibold shadow-sm shadow-primary/25 sm:col-span-2 lg:col-span-1"
         >
-          {!isAuthenticated && <Lock className="size-4" aria-hidden="true" />}
           {t.filters.searchBtn}
         </Button>
       </div>
-
-      {!isAuthenticated && (
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Lock className="size-4 shrink-0 text-amber-500" aria-hidden="true" />
-          <span>{t.auth.reasonFilterListings}</span>
-        </p>
-      )}
     </form>
   )
 }
